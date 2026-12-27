@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mandiiverse — Handmade Crochet & Clay</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg-blush: #fff5f8;
@@ -222,6 +223,56 @@
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+
+    .carousel-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--rose-dark);
+      font-size: 1.1rem;
+      font-weight: 800;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      z-index: 2;
+      box-shadow: 0 2px 8px rgba(63, 40, 51, 0.14);
+      padding: 0;
+    }
+    .carousel-arrow:hover { background: var(--white); }
+    .carousel-arrow.prev { left: 8px; }
+    .carousel-arrow.next { right: 8px; }
+
+    .carousel-dots {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 5px;
+      z-index: 2;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(63, 40, 51, 0.35);
+    }
+    .carousel-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.55);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+    .carousel-dot.active {
+      background: var(--white);
+      transform: scale(1.2);
     }
 
     .cat-pill {
@@ -671,6 +722,80 @@
       border: 1px solid var(--line);
     }
 
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--bg-blush);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--rose-dark);
+      margin-top: 2px;
+    }
+
+    .low-stock-banner {
+      background: var(--low-bg);
+      border: 1px solid #fcd34d;
+      color: var(--low);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .coupon-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .coupon-row input {
+      flex: 1;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font: inherit;
+      text-transform: uppercase;
+    }
+
+    .order-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .order-meta-bar select,
+    .order-meta-bar input {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font: inherit;
+      font-size: 0.8rem;
+      background: var(--white);
+      color: var(--ink);
+    }
+
     .toast {
       position: fixed;
       bottom: 20px;
@@ -846,8 +971,12 @@
             <input id="p-stock" type="number" min="0" required placeholder="5" />
           </div>
           <div class="field" style="margin:0;">
-            <label>Image file or URL</label>
-            <input id="p-img" placeholder="clay-hello-kitty.jpg" />
+            <label>Image file or URL(s) — comma-separated</label>
+            <input id="p-img" placeholder="photo1.jpg, photo2.jpg" />
+          </div>
+          <div class="field" style="margin:0;">
+            <label>Or Upload Photos (multiple)</label>
+            <input id="p-img-file" type="file" accept="image/*" multiple />
           </div>
           <div class="field" style="margin:0;">
             <label>Color / Variant Options (comma-separated)</label>
@@ -863,9 +992,22 @@
         <div class="seller-grid" id="seller-inventory"></div>
       </div>
 
+      <!-- Sales Dashboard & Low-Stock Alerts -->
+      <div class="panel" style="margin-bottom:20px;">
+        <h3 style="margin-top:0;">Sales Dashboard</h3>
+        <div class="stats-grid" id="seller-stats"></div>
+        <div id="seller-low-stock"></div>
+      </div>
+
       <!-- Orders -->
       <div class="panel">
-        <h3 style="margin-top:0;">Recent Orders</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <h3 style="margin:0;">Recent Orders</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input type="search" id="order-search" class="search-input" style="min-width:190px;padding:7px 12px;font-size:0.84rem;" placeholder="Search name, IG, order ID..." oninput="renderSellerOrders()" />
+            <button type="button" class="btn btn-soft" style="padding:7px 12px;font-size:0.82rem;" onclick="exportOrdersCsv()">Export Orders (CSV)</button>
+          </div>
+        </div>
         <div id="seller-orders" style="color:var(--muted);font-size:0.92rem;"></div>
       </div>
     </section>
@@ -890,6 +1032,12 @@
         Your bag is empty. Add something cute!
       </div>
       <div id="checkout-section" class="hidden" style="margin-top:16px;">
+        <div class="coupon-row">
+          <input id="coupon-input" type="text" placeholder="Promo code (e.g. FIRST10)" />
+          <button type="button" class="btn btn-soft" onclick="applyCoupon()">Apply</button>
+        </div>
+        <div id="coupon-msg" style="font-size:0.8rem;color:var(--ok);font-weight:700;margin-bottom:8px;" class="hidden"></div>
+
         <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1.1rem;margin-bottom:12px;">
           <span>Total</span>
           <span id="bag-total">₹0</span>
@@ -905,7 +1053,8 @@
         </div>
         <div class="field">
           <label for="cust-addr">Delivery Address &amp; Pincode</label>
-          <textarea id="cust-addr" rows="2" placeholder="Full shipping address"></textarea>
+          <textarea id="cust-addr" rows="2" placeholder="Full shipping address" oninput="checkPincodeEta(this.value)"></textarea>
+          <div id="pincode-eta" style="font-size:0.78rem;color:var(--muted);font-weight:600;margin-top:2px;"></div>
         </div>
         <div class="field">
           <label for="cust-note">Customization Note (optional)</label>
@@ -927,9 +1076,17 @@
           </div>
           <img src="upi-qr.png" alt="Scan to pay 8828256857@ybl" class="upi-qr" onerror="this.style.display='none'" />
           <div>
-            <a id="upi-deep-link" class="upi-pay-link" href="upi://pay?pa=8828256857@ybl&pn=Mandiiverse&cu=INR">
+            <a id="upi-deep-link" class="upi-pay-link" href="upi://pay?pa=8828256857@ybl&pn=Mandiiverse&cu=INR" onclick="return launchUpiApp(event, 'generic')">
               Pay via UPI App
             </a>
+            <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+              <button type="button" class="variant-chip" onclick="launchUpiApp(event, 'gpay')">GPay</button>
+              <button type="button" class="variant-chip" onclick="launchUpiApp(event, 'phonepe')">PhonePe</button>
+              <button type="button" class="variant-chip" onclick="launchUpiApp(event, 'paytm')">Paytm</button>
+            </div>
+            <div style="font-size:0.74rem;color:var(--muted);margin-top:6px;">
+              On desktop or inside Instagram's browser? Scan the QR above or tap <strong>Copy</strong> to pay directly in GPay / PhonePe / Paytm.
+            </div>
           </div>
           <div class="field" style="margin:12px 0 0;text-align:left;">
             <label for="upi-ref">UPI Transaction / UTR Reference (after paying)</label>
@@ -991,6 +1148,54 @@
   <script>
     const SELLER_CODE = "mandii2026";
     const UPI_ID = "8828256857@ybl";
+
+    // Connected to your Supabase (Postgres) project
+    const SUPABASE_URL = "https://ayuxqavpjcratehdycjp.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_VrDtBwydmNFSHXT5XqPQFA_UhLsy51d";
+    const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    async function uploadImageToStorage(file) {
+      if (!sb || !file) return null;
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+      const filePath = `items/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const { error } = await sb.storage.from("product-images").upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: false
+      });
+      if (error) throw error;
+      const { data } = sb.storage.from("product-images").getPublicUrl(filePath);
+      return data ? data.publicUrl : null;
+    }
+
+    async function syncFromPostgres() {
+      if (!sb) return;
+      try {
+        const { data: prodRows, error: prodErr } = await sb
+          .from("products")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (!prodErr && Array.isArray(prodRows) && prodRows.length) {
+          products = prodRows;
+          saveState();
+          renderProducts();
+          if (sellerUnlocked) renderSeller();
+        }
+        const { data: orderRows, error: ordErr } = await sb
+          .from("orders")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (!ordErr && Array.isArray(orderRows)) {
+          orders = orderRows.map(o => ({
+            ...o,
+            time: o.created_at ? new Date(o.created_at).toLocaleString() : ""
+          }));
+          saveState();
+          if (sellerUnlocked) renderSeller();
+        }
+      } catch (_e) {}
+    }
 
     function makeFallbackSvg(label, bg1, bg2) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
@@ -1092,10 +1297,69 @@
     } catch (_e) {}
 
     let selectedVariants = {};
+    let productSlideIndex = {};
     let lastOrderSummaryText = "";
     let activeCategory = "all";
     let activePayMethod = "upi";
     let sellerUnlocked = false;
+    let appliedCoupon = null;
+
+    const COUPONS = {
+      "FIRST10": { type: "percent", value: 10, label: "10% off" },
+      "MANDII50": { type: "flat", value: 50, label: "₹50 off" },
+      "FREESHIP": { type: "flat", value: 0, label: "Free shipping noted" }
+    };
+
+    function getDiscountedTotal(subtotal) {
+      if (!appliedCoupon || !COUPONS[appliedCoupon]) return subtotal;
+      const c = COUPONS[appliedCoupon];
+      if (c.type === "percent") return Math.max(1, Math.round(subtotal * (1 - c.value / 100)));
+      if (c.type === "flat") return Math.max(1, subtotal - c.value);
+      return subtotal;
+    }
+
+    function applyCoupon() {
+      const input = document.getElementById("coupon-input");
+      const msg = document.getElementById("coupon-msg");
+      const code = (input.value || "").trim().toUpperCase();
+      if (!code) {
+        appliedCoupon = null;
+        msg.classList.add("hidden");
+        renderBag();
+        return;
+      }
+      if (!COUPONS[code]) {
+        appliedCoupon = null;
+        msg.textContent = "Invalid promo code.";
+        msg.style.color = "var(--out)";
+        msg.classList.remove("hidden");
+        renderBag();
+        return;
+      }
+      appliedCoupon = code;
+      msg.textContent = `Applied ${code}: ${COUPONS[code].label}!`;
+      msg.style.color = "var(--ok)";
+      msg.classList.remove("hidden");
+      renderBag();
+      showToast(`Promo code ${code} applied!`);
+    }
+
+    function checkPincodeEta(addrText) {
+      const el = document.getElementById("pincode-eta");
+      if (!el) return;
+      const match = String(addrText || "").match(/\b([1-8]\d{5})\b/);
+      if (!match) {
+        el.textContent = "";
+        return;
+      }
+      const pin = match[1];
+      const first = pin[0];
+      let eta = "Estimated delivery: 5–7 working days after dispatch.";
+      if (["5", "6"].includes(first)) eta = `Pincode ${pin} detected · South India ETA: 3–5 working days after dispatch.`;
+      else if (["1", "2", "3", "4"].includes(first)) eta = `Pincode ${pin} detected · Metro/North/West ETA: 4–6 working days after dispatch.`;
+      else if (["7", "8"].includes(first)) eta = `Pincode ${pin} detected · East/North-East ETA: 5–8 working days after dispatch.`;
+      el.textContent = eta;
+    }
 
     function saveState() {
       try {
@@ -1169,6 +1433,29 @@
       return { text: `${stock} in stock`, cls: "stock-ok" };
     }
 
+    function getProductImages(p) {
+      if (Array.isArray(p.images) && p.images.length) return p.images.filter(Boolean);
+      if (p.img) return [p.img];
+      return [];
+    }
+
+    function moveSlide(productId, delta, e) {
+      if (e) e.stopPropagation();
+      const p = products.find(x => x.id === productId);
+      if (!p) return;
+      const imgs = getProductImages(p);
+      if (imgs.length <= 1) return;
+      const curr = productSlideIndex[productId] || 0;
+      productSlideIndex[productId] = (curr + delta + imgs.length) % imgs.length;
+      renderProducts();
+    }
+
+    function setSlide(productId, idx, e) {
+      if (e) e.stopPropagation();
+      productSlideIndex[productId] = idx;
+      renderProducts();
+    }
+
     function renderProducts() {
       const grid = document.getElementById("product-grid");
       const q = (document.getElementById("search-input").value || "").trim().toLowerCase();
@@ -1193,6 +1480,16 @@
               ? { text: "Max in bag (0 left)", cls: "stock-low" }
               : getStockBadge(remaining));
         const fallback = FALLBACK_IMG[p.category] || FALLBACK_IMG.clay;
+        const imgs = getProductImages(p);
+        const slideIdx = imgs.length ? ((productSlideIndex[p.id] || 0) % imgs.length) : 0;
+        const activeImg = imgs[slideIdx] || fallback;
+        const carouselHtml = imgs.length > 1
+          ? `<button type="button" class="carousel-arrow prev" onclick="moveSlide('${p.id}', -1, event)" aria-label="Previous photo">‹</button>
+             <button type="button" class="carousel-arrow next" onclick="moveSlide('${p.id}', 1, event)" aria-label="Next photo">›</button>
+             <div class="carousel-dots">
+               ${imgs.map((_, i) => `<button type="button" class="carousel-dot ${i === slideIdx ? 'active' : ''}" onclick="setSlide('${p.id}', ${i}, event)" aria-label="Photo ${i + 1}"></button>`).join("")}
+             </div>`
+          : "";
         const actionHtml = p.stock <= 0
           ? `<button class="btn btn-primary" disabled>Out of Stock</button>`
           : (inBagQty > 0
@@ -1208,7 +1505,8 @@
         return `
           <article class="card">
             <div class="card-media">
-              <img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallback}';" />
+              <img src="${activeImg}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallback}';" />
+              ${carouselHtml}
               <span class="cat-pill">${p.category}</span>
             </div>
             <div class="card-body">
@@ -1314,6 +1612,24 @@
       copyTextSafe(UPI_ID, "UPI ID copied: " + UPI_ID);
     }
 
+    function launchUpiApp(e, app) {
+      if (e) e.preventDefault();
+      const totalEl = document.getElementById("bag-total");
+      const total = totalEl ? (parseInt(totalEl.textContent.replace(/[^\d]/g, ""), 10) || 0) : 0;
+      const amtPart = total > 0 ? `&am=${total}` : "";
+      const base = `pa=${encodeURIComponent(UPI_ID)}&pn=Mandiiverse${amtPart}&cu=INR`;
+      let url = `upi://pay?${base}`;
+      if (app === "gpay") url = `tez://upi/pay?${base}`;
+      else if (app === "phonepe") url = `phonepe://pay?${base}`;
+      else if (app === "paytm") url = `paytmmp://pay?${base}`;
+
+      window.location.href = url;
+      setTimeout(() => {
+        showToast("If your app didn't open, scan the QR or tap Copy.");
+      }, 1200);
+      return false;
+    }
+
     function renderBag() {
       const wrap = document.getElementById("bag-items");
       const empty = document.getElementById("bag-empty");
@@ -1360,9 +1676,14 @@
 
       document.getElementById("bag-total").textContent = "₹" + total;
 
+      const finalTotal = getDiscountedTotal(total);
+      document.getElementById("bag-total").textContent = appliedCoupon && finalTotal < total
+        ? `₹${finalTotal} (was ₹${total})`
+        : `₹${finalTotal}`;
+
       const upiLink = document.getElementById("upi-deep-link");
       if (upiLink) {
-        upiLink.href = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=Mandiiverse&am=${total}&cu=INR&tn=MandiiverseOrder`;
+        upiLink.href = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=Mandiiverse&am=${finalTotal}&cu=INR`;
       }
       updateBagCount();
     }
@@ -1391,6 +1712,7 @@
 
       let total = 0;
       const summaryItems = [];
+      const orderItemsDetailed = [];
       for (const item of bag) {
         const p = products.find(prod => prod.id === item.id);
         if (!p || p.stock < item.qty) {
@@ -1402,11 +1724,13 @@
         const chosen = selectedVariants[p.id] && variants.includes(selectedVariants[p.id]) ? selectedVariants[p.id] : (variants[0] || "");
         p.stock -= item.qty;
         total += p.price * item.qty;
-        summaryItems.push(`${p.name}${chosen ? " (" + chosen + ")" : ""} × ${item.qty}`);
+        summaryItems.push(`${p.name}${chosen ? " [Color: " + chosen + "]" : ""} × ${item.qty}`);
+        orderItemsDetailed.push({ name: p.name, color: chosen || "", qty: item.qty });
       }
 
       const orderId = "MV-" + Date.now().toString().slice(-6);
-      orders.unshift({
+      const finalTotal = getDiscountedTotal(total);
+      const newOrder = {
         id: orderId,
         name,
         contact,
@@ -1414,15 +1738,42 @@
         note,
         method: activePayMethod.toUpperCase(),
         ref: upiRef || "Pending DM screenshot",
-        total,
+        total: finalTotal,
         items: summaryItems.join(", "),
+        status: "Pending Payment",
+        tracking: "",
+        coupon: appliedCoupon || "",
         time: new Date().toLocaleString()
-      });
+      };
+      orders.unshift(newOrder);
+
+      if (sb) {
+        sb.from("orders").insert({
+          id: newOrder.id,
+          name: newOrder.name,
+          contact: newOrder.contact,
+          addr: newOrder.addr,
+          note: newOrder.note,
+          method: newOrder.method,
+          ref: newOrder.ref,
+          total: newOrder.total,
+          items: newOrder.items,
+          status: newOrder.status,
+          tracking: newOrder.tracking,
+          coupon: newOrder.coupon
+        }).catch(() => {});
+        for (const item of bag) {
+          const p = products.find(prod => prod.id === item.id);
+          if (p) {
+            sb.from("products").update({ stock: p.stock }).eq("id", p.id).catch(() => {});
+          }
+        }
+      }
 
       lastOrderSummaryText =
         `Mandiiverse Order ${orderId}\n` +
         `Items: ${summaryItems.join(", ")}\n` +
-        `Total: ₹${total} (${activePayMethod.toUpperCase()})\n` +
+        `Total: ₹${finalTotal} (${activePayMethod.toUpperCase()})${appliedCoupon ? " [Code: " + appliedCoupon + "]" : ""}\n` +
         `UPI ID: ${UPI_ID}\n` +
         `Ref/UTR: ${upiRef || "Attaching screenshot"}\n` +
         `Name: ${name}\n` +
@@ -1431,6 +1782,11 @@
         (note ? `\nNote: ${note}` : "");
 
       bag = [];
+      appliedCoupon = null;
+      const cIn = document.getElementById("coupon-input");
+      if (cIn) cIn.value = "";
+      const cMsg = document.getElementById("coupon-msg");
+      if (cMsg) cMsg.classList.add("hidden");
       saveState();
       updateBagCount();
       renderProducts();
@@ -1508,48 +1864,140 @@
     function renderSeller() {
       applyPortrait();
       const inv = document.getElementById("seller-inventory");
-      inv.innerHTML = products.map(p => {
-        const fallback = FALLBACK_IMG[p.category] || FALLBACK_IMG.clay;
-        return `
-          <div class="seller-row">
-            <img class="seller-thumb" src="${p.img}" alt="${p.name}" onerror="this.onerror=null;this.src='${fallback}';" />
-            <div>
-              <strong>${p.name}</strong>
-              <div style="font-size:0.8rem;color:var(--muted);">${p.category.toUpperCase()} · ₹${p.price}</div>
-              <input type="text" value="${p.img}" onchange="updateProductImg('${p.id}', this.value)" style="margin-top:4px;width:100%;font-size:0.78rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="image file or URL" />
-              <input type="text" value="${(p.variants || []).join(', ')}" onchange="updateProductVariants('${p.id}', this.value)" style="margin-top:4px;width:100%;font-size:0.78rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="e.g. Pink, Red (optional)" />
+      if (inv) {
+        inv.innerHTML = products.map(p => {
+          const fallback = FALLBACK_IMG[p.category] || FALLBACK_IMG.clay;
+          const imgs = getProductImages(p);
+          const thumb = imgs[0] || fallback;
+          const variantsStr = Array.isArray(p.variants) ? p.variants.join(", ") : "";
+          return `
+            <div class="seller-row">
+              <img class="seller-thumb" src="${thumb}" alt="${p.name}" onerror="this.onerror=null;this.src='${fallback}';" />
+              <div>
+                <strong>${p.name}</strong>
+                <div style="font-size:0.8rem;color:var(--muted);">${p.category.toUpperCase()} · ₹${p.price}</div>
+                <input type="text" value="${imgs.join(", ")}" onchange="updateProductImages('${p.id}', this.value)" style="margin-top:4px;width:100%;font-size:0.78rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="photo1.jpg, photo2.jpg" />
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+                  <label class="variant-chip" style="cursor:pointer;">+ Add Photos
+                    <input type="file" accept="image/*" multiple class="hidden" onchange="handleRowPhotoUpload('${p.id}', event)" />
+                  </label>
+                  <input type="text" value="${variantsStr.replace(/"/g, '&quot;')}" onchange="updateProductVariants('${p.id}', this.value)" style="flex:1;min-width:140px;font-size:0.76rem;padding:3px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="Colors: e.g. Pink, Red" />
+                </div>
+              </div>
+              <div>
+                <label style="font-size:0.72rem;color:var(--muted);display:block;">Price (₹)</label>
+                <input type="number" min="1" value="${p.price}" onchange="updateProductPrice('${p.id}', this.value)" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;" />
+              </div>
+              <div>
+                <label style="font-size:0.72rem;color:var(--muted);display:block;">Stock</label>
+                <input type="number" min="0" value="${p.stock}" onchange="updateProductStock('${p.id}', this.value)" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;" />
+              </div>
+              <button class="btn btn-danger" onclick="deleteProduct('${p.id}')">Delete</button>
             </div>
-            <div>
-              <label style="font-size:0.72rem;color:var(--muted);display:block;">Price (₹)</label>
-              <input type="number" min="1" value="${p.price}" onchange="updateProductPrice('${p.id}', this.value)" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;" />
+          `;
+        }).join("");
+      }
+
+      const statsEl = document.getElementById("seller-stats");
+      if (statsEl) {
+        const totalRev = orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+        const lowCount = products.filter(p => p.stock > 0 && p.stock <= 2).length;
+        const outCount = products.filter(p => p.stock <= 0).length;
+        statsEl.innerHTML = `
+          <div class="stat-card"><div class="stat-label">Total Revenue</div><div class="stat-val">₹${totalRev}</div></div>
+          <div class="stat-card"><div class="stat-label">Total Orders</div><div class="stat-val">${orders.length}</div></div>
+          <div class="stat-card"><div class="stat-label">Low Stock (≤2)</div><div class="stat-val">${lowCount}</div></div>
+          <div class="stat-card"><div class="stat-label">Sold Out</div><div class="stat-val">${outCount}</div></div>
+        `;
+      }
+
+      const lowEl = document.getElementById("seller-low-stock");
+      if (lowEl) {
+        const lowItems = products.filter(p => p.stock <= 2);
+        lowEl.innerHTML = lowItems.length
+          ? `<div class="low-stock-banner">Restock Alert: ${lowItems.map(p => `${p.name} (${p.stock} left)`).join(" · ")}</div>`
+          : "";
+      }
+
+      renderSellerOrders();
+    }
+
+    function renderSellerOrders() {
+      const ordEl = document.getElementById("seller-orders");
+      if (!ordEl) return;
+      const q = (document.getElementById("order-search")?.value || "").trim().toLowerCase();
+      const filtered = orders.filter(o => {
+        if (!q) return true;
+        return [o.id, o.name, o.contact, o.items, o.status, o.tracking].some(v => String(v || "").toLowerCase().includes(q));
+      });
+      if (!filtered.length) {
+        ordEl.innerHTML = orders.length ? "No orders match your search." : "No orders recorded in this browser yet.";
+      } else {
+        ordEl.innerHTML = filtered.map(o => {
+          const highlightedItems = String(o.items || "").replace(/\[Color:\s*([^\]]+)\]/g, '<span class="stock-badge stock-ok" style="margin-left:4px;">Color: $1</span>');
+          const currStatus = o.status || "Pending Payment";
+          const statuses = ["Pending Payment", "Paid", "Packed", "Shipped"];
+          return `
+          <div style="padding:12px 0;border-bottom:1px solid var(--rose-soft);">
+            <strong>${o.id}</strong> — ₹${o.total} (${o.method})${o.coupon ? ` · <span class="stock-badge stock-low">Code: ${o.coupon}</span>` : ""} · ${o.time}<br/>
+            <div style="margin:4px 0;color:var(--ink);font-weight:600;">${highlightedItems}</div>
+            <span style="font-size:0.82rem;color:var(--muted);">Buyer: ${o.name} (${o.contact || "no contact"}) | Ref: ${o.ref} | ${o.addr}${o.note ? " | Note: " + o.note : ""}</span>
+            <div class="order-meta-bar">
+              <select onchange="updateOrderStatus('${o.id}', this.value)">
+                ${statuses.map(s => `<option value="${s}" ${currStatus === s ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+              <input type="text" value="${o.tracking || ""}" placeholder="Shiprocket AWB / Tracking link" onchange="updateOrderTracking('${o.id}', this.value)" style="min-width:210px;" />
             </div>
-            <div>
-              <label style="font-size:0.72rem;color:var(--muted);display:block;">Stock</label>
-              <input type="number" min="0" value="${p.stock}" onchange="updateProductStock('${p.id}', this.value)" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;" />
-            </div>
-            <button class="btn btn-danger" onclick="deleteProduct('${p.id}')">Delete</button>
           </div>
         `;
-      }).join("");
-
-      const ordEl = document.getElementById("seller-orders");
-      if (!orders.length) {
-        ordEl.innerHTML = "No orders recorded in this browser yet.";
-      } else {
-        ordEl.innerHTML = orders.map(o => `
-          <div style="padding:10px 0;border-bottom:1px solid var(--rose-soft);">
-            <strong>${o.id}</strong> — ₹${o.total} (${o.method}) · ${o.time}<br/>
-            <span>${o.items}</span><br/>
-            <span style="font-size:0.82rem;color:var(--muted);">Buyer: ${o.name} (${o.contact || "no contact"}) | Ref: ${o.ref} | ${o.addr}${o.note ? " | Note: " + o.note : ""}</span>
-          </div>
-        `).join("");
+        }).join("");
       }
+    }
+
+    function updateOrderStatus(id, status) {
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      o.status = status;
+      if (sb) sb.from("orders").update({ status }).eq("id", id).catch(() => {});
+      saveState();
+      showToast(`Order ${id} marked as ${status}`);
+    }
+
+    function updateOrderTracking(id, tracking) {
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      o.tracking = tracking.trim();
+      if (sb) sb.from("orders").update({ tracking: o.tracking }).eq("id", id).catch(() => {});
+      saveState();
+      showToast("Tracking saved!");
+    }
+
+    function exportOrdersCsv() {
+      if (!orders.length) {
+        showToast("No orders to export yet.");
+        return;
+      }
+      const headers = ["Order ID", "Date", "Status", "Tracking/AWB", "Customer Name", "Contact", "Items & Colors", "Coupon", "Total (INR)", "Method", "Ref/UTR", "Address", "Note"];
+      const esc = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
+      const rows = orders.map(o => [o.id, o.time, o.status || "Pending Payment", o.tracking || "", o.name, o.contact, o.items, o.coupon || "", o.total, o.method, o.ref, o.addr, o.note].map(esc).join(","));
+      const csv = [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mandiiverse-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Orders CSV downloaded!");
     }
 
     function updateProductStock(id, val) {
       const p = products.find(x => x.id === id);
       if (!p) return;
       p.stock = Math.max(0, parseInt(val || "0", 10));
+      if (sb) sb.from("products").update({ stock: p.stock }).eq("id", id).catch(() => {});
       saveState();
       renderProducts();
       showToast("Stock updated");
@@ -1559,18 +2007,61 @@
       const p = products.find(x => x.id === id);
       if (!p) return;
       p.price = Math.max(1, parseInt(val || "1", 10));
+      if (sb) sb.from("products").update({ price: p.price }).eq("id", id).catch(() => {});
       saveState();
       renderProducts();
       showToast("Price updated");
     }
 
     function updateProductImg(id, val) {
+      updateProductImages(id, val);
+    }
+
+    function updateProductImages(id, val) {
       const p = products.find(x => x.id === id);
       if (!p) return;
-      p.img = val.trim();
+      const list = Array.isArray(val)
+        ? val.map(s => String(s).trim()).filter(Boolean)
+        : String(val || "").split(",").map(s => s.trim()).filter(Boolean);
+      p.images = list;
+      p.img = list[0] || "";
+      productSlideIndex[id] = 0;
+      if (sb) sb.from("products").update({ img: p.img, images: p.images }).eq("id", id).catch(() => {});
       saveState();
       renderProducts();
-      showToast("Image path updated");
+      showToast("Photos updated");
+    }
+
+    async function handleRowPhotoUpload(id, e) {
+      const files = Array.from((e.target.files) || []);
+      if (!files.length) return;
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      try {
+        if (sb) showToast(`Uploading ${files.length} photo(s)...`);
+        const uploadedUrls = [];
+        for (const file of files) {
+          if (sb) {
+            const url = await uploadImageToStorage(file);
+            if (url) uploadedUrls.push(url);
+          } else {
+            const dataUrl = await new Promise((resolve) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result));
+              reader.readAsDataURL(file);
+            });
+            uploadedUrls.push(dataUrl);
+          }
+        }
+        if (uploadedUrls.length) {
+          const existing = getProductImages(p);
+          updateProductImages(id, [...existing, ...uploadedUrls]);
+          renderSeller();
+          showToast(sb ? `Added ${uploadedUrls.length} photo(s) globally!` : "Added locally (connect Supabase for global sync)");
+        }
+      } catch (_err) {
+        showToast("Upload failed. Check Supabase bucket policies.");
+      }
     }
 
     function updateProductVariants(id, val) {
@@ -1580,6 +2071,7 @@
       if (selectedVariants[id] && !p.variants.includes(selectedVariants[id])) {
         delete selectedVariants[id];
       }
+      if (sb) sb.from("products").update({ variants: p.variants }).eq("id", id).catch(() => {});
       saveState();
       renderProducts();
       showToast("Options updated");
@@ -1588,6 +2080,7 @@
     function deleteProduct(id) {
       products = products.filter(x => x.id !== id);
       bag = bag.filter(i => i.id !== id);
+      if (sb) sb.from("products").delete().eq("id", id).catch(() => {});
       saveState();
       renderProducts();
       renderSeller();
@@ -1595,37 +2088,73 @@
       showToast("Item removed");
     }
 
-    function addProduct(e) {
+    async function addProduct(e) {
       e.preventDefault();
       const name = document.getElementById("p-name").value.trim();
       const category = document.getElementById("p-cat").value;
       const price = Math.max(1, parseInt(document.getElementById("p-price").value, 10));
       const stock = Math.max(0, parseInt(document.getElementById("p-stock").value, 10));
-      const img = document.getElementById("p-img").value.trim() || (category === "clay" ? "clay-hello-kitty.jpg" : "crochet-tulip-pouch.jpg");
+      const rawImgs = document.getElementById("p-img").value.trim();
+      let images = rawImgs ? rawImgs.split(",").map(s => s.trim()).filter(Boolean) : [];
+      const fileInput = document.getElementById("p-img-file");
+      const files = Array.from((fileInput && fileInput.files) || []);
+
+      if (files.length) {
+        try {
+          if (sb) showToast(`Uploading ${files.length} photo(s)...`);
+          for (const file of files) {
+            if (sb) {
+              const url = await uploadImageToStorage(file);
+              if (url) images.push(url);
+            } else {
+              const dataUrl = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result));
+                reader.readAsDataURL(file);
+              });
+              images.push(dataUrl);
+            }
+          }
+        } catch (_err) {
+          showToast("Photo upload failed.");
+        }
+      }
+
+      if (!images.length) {
+        images = [category === "clay" ? "clay-hello-kitty.jpg" : "crochet-tulip-pouch.jpg"];
+      }
+
       const rawVariants = document.getElementById("p-variants").value || "";
       const variants = rawVariants.split(",").map(s => s.trim()).filter(Boolean);
 
-      products.unshift({
+      const item = {
         id: "mv-" + Date.now(),
         name,
         category,
         price,
         stock,
-        img,
+        img: images[0],
+        images,
         variants,
         desc: "Handmade small-batch " + category + " creation by @mandiiverse."
-      });
+      };
+
+      products.unshift(item);
+      if (sb) {
+        await sb.from("products").insert(item).catch(() => {});
+      }
       e.target.reset();
       saveState();
       renderProducts();
       renderSeller();
-      showToast("New item added!");
+      showToast(sb ? "Added & synced to Postgres!" : "New item added locally!");
     }
 
     // Init
     applyPortrait();
     renderProducts();
     updateBagCount();
+    syncFromPostgres();
   </script>
 </body>
 </html>
