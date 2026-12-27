@@ -1698,7 +1698,7 @@
       copyTextSafe(lastOrderSummaryText, "Order summary copied! Paste in @mandiiverse DM");
     }
 
-    function placeOrder() {
+    async function placeOrder() {
       const name = document.getElementById("cust-name").value.trim();
       const contact = document.getElementById("cust-contact").value.trim();
       const addr = document.getElementById("cust-addr").value.trim();
@@ -1748,25 +1748,32 @@
       orders.unshift(newOrder);
 
       if (sb) {
-        sb.from("orders").insert({
-          id: newOrder.id,
-          name: newOrder.name,
-          contact: newOrder.contact,
-          addr: newOrder.addr,
-          note: newOrder.note,
-          method: newOrder.method,
-          ref: newOrder.ref,
-          total: newOrder.total,
-          items: newOrder.items,
-          status: newOrder.status,
-          tracking: newOrder.tracking,
-          coupon: newOrder.coupon
-        }).catch(() => {});
-        for (const item of bag) {
-          const p = products.find(prod => prod.id === item.id);
-          if (p) {
-            sb.from("products").update({ stock: p.stock }).eq("id", p.id).catch(() => {});
+        try {
+          const { error: ordErr } = await sb.from("orders").insert({
+            id: newOrder.id,
+            name: newOrder.name,
+            contact: newOrder.contact,
+            addr: newOrder.addr,
+            note: newOrder.note,
+            method: newOrder.method,
+            ref: newOrder.ref,
+            total: newOrder.total,
+            items: newOrder.items,
+            status: newOrder.status,
+            tracking: newOrder.tracking,
+            coupon: newOrder.coupon
+          });
+          if (ordErr) console.error("Order insert error:", ordErr.message);
+
+          for (const item of bag) {
+            const p = products.find(prod => prod.id === item.id);
+            if (p) {
+              const { error: stkErr } = await sb.from("products").update({ stock: p.stock }).eq("id", p.id);
+              if (stkErr) console.error("Stock update error:", stkErr.message);
+            }
           }
+        } catch (err) {
+          console.error("Supabase order sync failed:", err);
         }
       }
 
@@ -1946,28 +1953,38 @@
               <select onchange="updateOrderStatus('${o.id}', this.value)">
                 ${statuses.map(s => `<option value="${s}" ${currStatus === s ? "selected" : ""}>${s}</option>`).join("")}
               </select>
-              <input type="text" value="${o.tracking || ""}" placeholder="Shiprocket AWB / Tracking link" onchange="updateOrderTracking('${o.id}', this.value)" style="min-width:210px;" />
+              <input type="text" value="${String(o.tracking || "").replace(/"/g, '&quot;')}" onchange="updateOrderTracking('${o.id}', this.value)" placeholder="Shiprocket AWB / Tracking link" style="flex:1;min-width:180px;" />
             </div>
           </div>
-        `;
+          `;
         }).join("");
       }
     }
 
-    function updateOrderStatus(id, status) {
+    async function updateOrderStatus(id, status) {
       const o = orders.find(x => x.id === id);
       if (!o) return;
       o.status = status;
-      if (sb) sb.from("orders").update({ status }).eq("id", id).catch(() => {});
+      if (sb) {
+        try {
+          const { error } = await sb.from("orders").update({ status }).eq("id", id);
+          if (error) showToast("Status sync failed: " + error.message);
+        } catch (_e) {}
+      }
       saveState();
       showToast(`Order ${id} marked as ${status}`);
     }
 
-    function updateOrderTracking(id, tracking) {
+    async function updateOrderTracking(id, tracking) {
       const o = orders.find(x => x.id === id);
       if (!o) return;
       o.tracking = tracking.trim();
-      if (sb) sb.from("orders").update({ tracking: o.tracking }).eq("id", id).catch(() => {});
+      if (sb) {
+        try {
+          const { error } = await sb.from("orders").update({ tracking: o.tracking }).eq("id", id);
+          if (error) showToast("Tracking sync failed: " + error.message);
+        } catch (_e) {}
+      }
       saveState();
       showToast("Tracking saved!");
     }
@@ -1979,8 +1996,12 @@
       }
       const headers = ["Order ID", "Date", "Status", "Tracking/AWB", "Customer Name", "Contact", "Items & Colors", "Coupon", "Total (INR)", "Method", "Ref/UTR", "Address", "Note"];
       const esc = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
-      const rows = orders.map(o => [o.id, o.time, o.status || "Pending Payment", o.tracking || "", o.name, o.contact, o.items, o.coupon || "", o.total, o.method, o.ref, o.addr, o.note].map(esc).join(","));
-      const csv = [headers.join(","), ...rows].join("\n");
+      const rows = orders.map(o => [
+        o.id, o.time, o.status || "Pending Payment", o.tracking || "",
+        o.name, o.contact || "", o.items, o.coupon || "",
+        o.total, o.method, o.ref, o.addr, o.note || ""
+      ].map(esc).join(","));
+      const csv = [headers.map(esc).join(","), ...rows].join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1990,24 +2011,34 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast("Orders CSV downloaded!");
+      showToast("Orders CSV exported!");
     }
 
-    function updateProductStock(id, val) {
+    async function updateProductStock(id, val) {
       const p = products.find(x => x.id === id);
       if (!p) return;
       p.stock = Math.max(0, parseInt(val || "0", 10));
-      if (sb) sb.from("products").update({ stock: p.stock }).eq("id", id).catch(() => {});
+      if (sb) {
+        try {
+          const { error } = await sb.from("products").update({ stock: p.stock }).eq("id", id);
+          if (error) showToast("Stock sync failed: " + error.message);
+        } catch (_e) {}
+      }
       saveState();
       renderProducts();
       showToast("Stock updated");
     }
 
-    function updateProductPrice(id, val) {
+    async function updateProductPrice(id, val) {
       const p = products.find(x => x.id === id);
       if (!p) return;
       p.price = Math.max(1, parseInt(val || "1", 10));
-      if (sb) sb.from("products").update({ price: p.price }).eq("id", id).catch(() => {});
+      if (sb) {
+        try {
+          const { error } = await sb.from("products").update({ price: p.price }).eq("id", id);
+          if (error) showToast("Price sync failed: " + error.message);
+        } catch (_e) {}
+      }
       saveState();
       renderProducts();
       showToast("Price updated");
@@ -2017,7 +2048,7 @@
       updateProductImages(id, val);
     }
 
-    function updateProductImages(id, val) {
+    async function updateProductImages(id, val) {
       const p = products.find(x => x.id === id);
       if (!p) return;
       const list = Array.isArray(val)
@@ -2026,7 +2057,12 @@
       p.images = list;
       p.img = list[0] || "";
       productSlideIndex[id] = 0;
-      if (sb) sb.from("products").update({ img: p.img, images: p.images }).eq("id", id).catch(() => {});
+      if (sb) {
+        try {
+          const { error } = await sb.from("products").update({ img: p.img, images: p.images }).eq("id", id);
+          if (error) showToast("Photo sync failed: " + error.message);
+        } catch (_e) {}
+      }
       saveState();
       renderProducts();
       showToast("Photos updated");
@@ -2060,27 +2096,43 @@
           showToast(sb ? `Added ${uploadedUrls.length} photo(s) globally!` : "Added locally (connect Supabase for global sync)");
         }
       } catch (_err) {
-        showToast("Upload failed. Check Supabase bucket policies.");
+        showToast("Photo upload failed.");
       }
     }
 
-    function updateProductVariants(id, val) {
+    async function updateProductVariants(id, val) {
       const p = products.find(x => x.id === id);
       if (!p) return;
       p.variants = val.split(",").map(s => s.trim()).filter(Boolean);
       if (selectedVariants[id] && !p.variants.includes(selectedVariants[id])) {
         delete selectedVariants[id];
       }
-      if (sb) sb.from("products").update({ variants: p.variants }).eq("id", id).catch(() => {});
+      if (sb) {
+        try {
+          const { error } = await sb.from("products").update({ variants: p.variants }).eq("id", id);
+          if (error) showToast("Options sync failed: " + error.message);
+        } catch (_e) {}
+      }
       saveState();
       renderProducts();
       showToast("Options updated");
     }
 
-    function deleteProduct(id) {
+    async function deleteProduct(id) {
+      if (sb) {
+        try {
+          const { error } = await sb.from("products").delete().eq("id", id);
+          if (error) {
+            showToast("Delete failed: " + error.message);
+            return;
+          }
+        } catch (err) {
+          showToast("Delete failed. Check your connection.");
+          return;
+        }
+      }
       products = products.filter(x => x.id !== id);
       bag = bag.filter(i => i.id !== id);
-      if (sb) sb.from("products").delete().eq("id", id).catch(() => {});
       saveState();
       renderProducts();
       renderSeller();
@@ -2139,10 +2191,19 @@
         desc: "Handmade small-batch " + category + " creation by @mandiiverse."
       };
 
-      products.unshift(item);
       if (sb) {
-        await sb.from("products").insert(item).catch(() => {});
+        try {
+          const { error } = await sb.from("products").insert(item);
+          if (error) {
+            showToast("Save failed: " + error.message);
+            return;
+          }
+        } catch (_e) {
+          showToast("Save failed. Check your connection.");
+          return;
+        }
       }
+      products.unshift(item);
       e.target.reset();
       saveState();
       renderProducts();
