@@ -1149,6 +1149,46 @@
     const SELLER_CODE = "mandii2026";
     const UPI_ID = "8828256857@ybl";
 
+    const FALLBACK_IMG = {
+      clay: "https://placehold.co/600x450/ffe4ee/b63366?text=Mandiiverse+Clay",
+      crochet: "https://placehold.co/600x450/ffe4ee/b63366?text=Mandiiverse+Crochet",
+      about: "https://placehold.co/600x600/ffe4ee/b63366?text=Mandiiverse"
+    };
+
+    const DEFAULT_PRODUCTS = [
+      {
+        id: "mv-1",
+        name: "Hello Kitty Clay Keychain",
+        category: "clay",
+        price: 399,
+        stock: 6,
+        img: "clay-hello-kitty.jpg",
+        images: ["clay-hello-kitty.jpg"],
+        variants: ["Pink Bow", "Red Bow"],
+        desc: "Glossy polymer clay Hello Kitty charm with pink heart, cherry & paw beads."
+      },
+      {
+        id: "mv-2",
+        name: "Crochet Tulip Earbud Pouch",
+        category: "crochet",
+        price: 549,
+        stock: 5,
+        img: "crochet-tulip-pouch.jpg",
+        images: ["crochet-tulip-pouch.jpg"],
+        variants: ["Blush Pink", "Lavender", "Cream"],
+        desc: "Soft milk-cotton crochet pouch with a snap closure for earbuds or coins."
+      }
+    ];
+
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_e) {
+        return fallback;
+      }
+    }
+
     // Connected to your Supabase (Postgres) project
     const SUPABASE_URL = "https://ayuxqavpjcratehdycjp.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_VrDtBwydmNFSHXT5XqPQFA_UhLsy51d";
@@ -1176,7 +1216,10 @@
           .from("products")
           .select("*")
           .order("created_at", { ascending: false });
-        if (!prodErr && Array.isArray(prodRows) && prodRows.length) {
+        if (prodErr) {
+          console.error("Supabase products read error:", prodErr.message);
+          showToast("Sync error (products): " + prodErr.message);
+        } else if (Array.isArray(prodRows)) {
           products = prodRows;
           saveState();
           renderProducts();
@@ -1186,7 +1229,9 @@
           .from("orders")
           .select("*")
           .order("created_at", { ascending: false });
-        if (!ordErr && Array.isArray(orderRows)) {
+        if (ordErr) {
+          console.error("Supabase orders read error:", ordErr.message);
+        } else if (Array.isArray(orderRows)) {
           orders = orderRows.map(o => ({
             ...o,
             time: o.created_at ? new Date(o.created_at).toLocaleString() : ""
@@ -1194,98 +1239,29 @@
           saveState();
           if (sellerUnlocked) renderSeller();
         }
-      } catch (_e) {}
+        const { data: settingRow, error: setErr } = await sb
+          .from("site_settings")
+          .select("value")
+          .eq("key", "portrait_url")
+          .maybeSingle();
+        if (!setErr && settingRow && settingRow.value) {
+          savedPortrait = settingRow.value;
+          saveState();
+          applyPortrait();
+        }
+      } catch (err) {
+        console.error("Sync failed:", err);
+        showToast("Cloud sync failed. Check internet connection.");
+      }
     }
 
-    function makeFallbackSvg(label, bg1, bg2) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
-        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/>
-        </linearGradient></defs>
-        <rect width="640" height="480" fill="url(#g)"/>
-        <circle cx="320" cy="210" r="78" fill="#ffffff" fill-opacity="0.55"/>
-        <text x="320" y="218" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="24" font-weight="700" fill="#b63366">${label}</text>
-        <text x="320" y="340" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" fill="#7a5c6a">Mandiiverse · Upload photo to repo</text>
-      </svg>`;
-      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
-    }
-
-    const FALLBACK_IMG = {
-      clay: makeFallbackSvg("Clay Charm", "#ffe6f0", "#ffc9de"),
-      crochet: makeFallbackSvg("Crochet Piece", "#fff0f5", "#f8d4e6"),
-      about: makeFallbackSvg("Mandiiverse", "#ffe4ee", "#ffd1e3")
-    };
-
-    const DEFAULT_PRODUCTS = [
-      {
-        id: "clay-hk-keychain",
-        name: "Hello Kitty Clay Keychain",
-        category: "clay",
-        price: 299,
-        stock: 6,
-        img: "clay-hello-kitty.jpg",
-        variants: ["Pink Bow", "Red Bow"],
-        desc: "Glossy hand-sculpted polymer clay Hello Kitty keychain with pastel bow."
-      },
-      {
-        id: "clay-bow-charm",
-        name: "Pastel Satin Bow Phone Charm",
-        category: "clay",
-        price: 249,
-        stock: 8,
-        img: "clay-bow-charm.jpg",
-        variants: ["Pink", "Baby Blue"],
-        desc: "Lightweight glossy pink clay bow strap crafted for phones and bags."
-      },
-      {
-        id: "clay-berry-tray",
-        name: "Strawberry Mini Trinket Dish",
-        category: "clay",
-        price: 449,
-        stock: 3,
-        img: "clay-strawberry-dish.jpg",
-        variants: [],
-        desc: "Hand-painted clay ring dish finished with a smooth satin glaze."
-      },
-      {
-        id: "crochet-tulip-pouch",
-        name: "Crochet Tulip Drawstring Pouch",
-        category: "crochet",
-        price: 499,
-        stock: 5,
-        img: "crochet-tulip-pouch.jpg",
-        variants: ["Pink", "Red"],
-        desc: "Soft cotton yarn pouch with tiny pink tulip stitches for earphones or lip balm."
-      },
-      {
-        id: "crochet-bow-hairclip",
-        name: "Coquette Crochet Bow Clip",
-        category: "crochet",
-        price: 199,
-        stock: 10,
-        img: "crochet-bow-clip.jpg",
-        variants: ["Pink", "Cream"],
-        desc: "Handmade blush crochet bow mounted on a sturdy alligator clip."
-      },
-      {
-        id: "crochet-flower-coaster",
-        name: "Daisy Coaster Set (2 pcs)",
-        category: "crochet",
-        price: 349,
-        stock: 4,
-        img: "crochet-daisy-coaster.jpg",
-        variants: ["Pink", "Yellow"],
-        desc: "Absorbent handmade flower coasters in cream and light pink yarn."
-      }
-    ];
-
-    function safeLoad(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (_e) {
-        return fallback;
-      }
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     let products = safeLoad("mv_products_v2", DEFAULT_PRODUCTS);
@@ -1385,21 +1361,54 @@
       if (preview) preview.src = savedPortrait;
     }
 
-    function handlePortraitUpload(e) {
-      const file = e.target.files[0];
+    async function handlePortraitUpload(e) {
+      const file = e.target.files && e.target.files[0];
       if (!file) return;
+      if (sb) {
+        try {
+          showToast("Uploading portrait...");
+          const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+          const filePath = `portrait/about-${Date.now()}.${ext}`;
+          const { error: upErr } = await sb.storage.from("product-images").upload(filePath, file, {
+            cacheControl: "3600",
+            upsert: true
+          });
+          if (upErr) throw upErr;
+          const { data } = sb.storage.from("product-images").getPublicUrl(filePath);
+          const publicUrl = data ? data.publicUrl : "";
+          if (!publicUrl) throw new Error("No public URL returned");
+          const { error: dbErr } = await sb
+            .from("site_settings")
+            .upsert({ key: "portrait_url", value: publicUrl });
+          if (dbErr) throw dbErr;
+          savedPortrait = publicUrl;
+          saveState();
+          applyPortrait();
+          showToast("About Us portrait synced to all buyers!");
+          return;
+        } catch (err) {
+          console.error("Portrait upload error:", err);
+          showToast("Portrait upload failed: " + (err.message || "Check connection"));
+          return;
+        }
+      }
       const reader = new FileReader();
       reader.onload = () => {
         savedPortrait = reader.result;
         saveState();
         applyPortrait();
-        showToast("About Us portrait updated!");
+        showToast("About Us portrait updated locally!");
       };
       reader.readAsDataURL(file);
     }
 
-    function resetPortrait() {
+    async function resetPortrait() {
       savedPortrait = "me.jpg";
+      if (sb) {
+        try {
+          await sb.from("site_settings").upsert({ key: "portrait_url", value: "me.jpg" });
+        } catch (_e) {}
+      }
       saveState();
       applyPortrait();
       showToast("Portrait reset to me.jpg");
@@ -1660,9 +1669,9 @@
         const fallback = FALLBACK_IMG[p.category] || FALLBACK_IMG.clay;
         return `
           <div class="bag-item">
-            <img class="bag-thumb" src="${p.img}" alt="${p.name}" onerror="this.onerror=null;this.src='${fallback}';" />
+            <img class="bag-thumb" src="${escapeHtml(p.img)}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null;this.src='${fallback}';" />
             <div style="flex:1;">
-              <div style="font-weight:700;font-size:0.95rem;">${p.name}</div>
+              <div style="font-weight:700;font-size:0.95rem;">${escapeHtml(p.name)}</div>
               <div style="font-size:0.84rem;color:var(--muted);">₹${p.price} each</div>
             </div>
             <div class="qty-controls">
@@ -1673,8 +1682,6 @@
           </div>
         `;
       }).join("");
-
-      document.getElementById("bag-total").textContent = "₹" + total;
 
       const finalTotal = getDiscountedTotal(total);
       document.getElementById("bag-total").textContent = appliedCoupon && finalTotal < total
@@ -1712,7 +1719,6 @@
 
       let total = 0;
       const summaryItems = [];
-      const orderItemsDetailed = [];
       for (const item of bag) {
         const p = products.find(prod => prod.id === item.id);
         if (!p || p.stock < item.qty) {
@@ -1725,7 +1731,6 @@
         p.stock -= item.qty;
         total += p.price * item.qty;
         summaryItems.push(`${p.name}${chosen ? " [Color: " + chosen + "]" : ""} × ${item.qty}`);
-        orderItemsDetailed.push({ name: p.name, color: chosen || "", qty: item.qty });
       }
 
       const orderId = "MV-" + Date.now().toString().slice(-6);
@@ -2042,10 +2047,6 @@
       saveState();
       renderProducts();
       showToast("Price updated");
-    }
-
-    function updateProductImg(id, val) {
-      updateProductImages(id, val);
     }
 
     async function updateProductImages(id, val) {
