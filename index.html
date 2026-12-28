@@ -1860,7 +1860,15 @@
               <div>
                 <strong>${p.name}</strong>
                 <div style="font-size:0.8rem;color:var(--muted);">${p.category.toUpperCase()} · ₹${p.price}</div>
-                <input type="text" value="${imgs.join(", ")}" onchange="updateProductImages('${p.id}', this.value)" style="margin-top:4px;width:100%;font-size:0.78rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="photo1.jpg, photo2.jpg" />
+                <input type="text" value="${escapeHtml(imgs.join(", "))}" onchange="updateProductImages('${p.id}', this.value)" style="margin-top:4px;width:100%;font-size:0.78rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="photo1.jpg, photo2.jpg" />
+                <div style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;" aria-label="Product gallery">
+                  ${imgs.map((url, i) => `
+                    <div style="width:78px;text-align:center;">
+                      <img src="${escapeHtml(url)}" alt="Photo ${i+1}" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line);" />
+                      <button type="button" class="btn btn-danger" style="font-size:0.72rem;padding:4px 7px;width:100%;" data-product="${escapeHtml(p.id)}" data-index="${i}" onclick="removeProductPhoto(this.dataset.product, Number(this.dataset.index))">Remove</button>
+                      ${i===0 ? '<small>Cover</small>' : ''}
+                    </div>`).join("")}
+                </div>
                 <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;">
                   <label class="variant-chip" style="cursor:pointer;">+ Add Photos
                     <input type="file" accept="image/*" multiple class="hidden" onchange="handleRowPhotoUpload('${p.id}', event)" />
@@ -2021,24 +2029,37 @@
       showToast("Price updated");
     }
 
-    async function updateProductImages(id, val) {
+    const photoUpdates = new Set();
+    async function removeProductPhoto(id, index) {
+      if (!sellerUnlocked || photoUpdates.has(id)) return;
       const p = products.find(x => x.id === id);
       if (!p) return;
+      const list = getProductImages(p);
+      if (!Number.isInteger(index) || index < 0 || index >= list.length) return;
+      if (!confirm("Remove this photo from the product gallery? The product itself will remain.")) return;
+      await updateProductImages(id, list.filter((_, i) => i !== index));
+    }
+
+    async function updateProductImages(id, val) {
+      if (!sellerUnlocked || photoUpdates.has(id)) return false;
+      const p = products.find(x => x.id === id);
+      if (!p) return false;
       const list = Array.isArray(val)
         ? val.map(s => String(s).trim()).filter(Boolean)
         : String(val || "").split(",").map(s => s.trim()).filter(Boolean);
-      p.images = list;
-      p.img = list[0] || "";
-      productSlideIndex[id] = 0;
-      if (sb) {
-        try {
-          const { error } = await sb.from("products").update({ img: p.img, images: p.images }).eq("id", id);
-          if (error) showToast("Photo sync failed: " + error.message);
-        } catch (_e) {}
-      }
-      saveState();
-      renderProducts();
-      showToast("Photos updated");
+      if (!sb) { showToast("Database unavailable. Photos not changed."); return false; }
+      photoUpdates.add(id);
+      try {
+        const {data,error} = await sb.from("products").update({img:list[0] || "",images:list}).eq("id",id).select("id").single();
+        if(error || !data) throw error || new Error("Product not updated");
+        p.images=list; p.img=list[0] || ""; productSlideIndex[id]=0;
+        saveState(); renderProducts(); renderSeller();
+        showToast("Photos updated");
+        return true;
+      } catch(err) {
+        showToast("Photo update failed. Please try again.");
+        console.error(err); renderSeller(); return false;
+      } finally { photoUpdates.delete(id); }
     }
 
     async function handleRowPhotoUpload(id, e) {
@@ -2064,9 +2085,7 @@
         }
         if (uploadedUrls.length) {
           const existing = getProductImages(p);
-          updateProductImages(id, [...existing, ...uploadedUrls]);
-          renderSeller();
-          showToast(sb ? `Added ${uploadedUrls.length} photo(s) globally!` : "Added locally (connect Supabase for global sync)");
+          if (await updateProductImages(id, [...existing, ...uploadedUrls])) showToast(`Added ${uploadedUrls.length} photo(s) globally!`);
         }
       } catch (_err) {
         showToast("Photo upload failed.");
