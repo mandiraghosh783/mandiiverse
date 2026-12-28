@@ -812,6 +812,7 @@
     }
   @media(max-width:600px){.controls,.order-meta-bar{flex-wrap:wrap}.panel,.bag-item{min-width:0;overflow-wrap:anywhere}input,select,textarea{max-width:100%;box-sizing:border-box}.btn{white-space:normal;max-width:100%}img{max-width:100%}details{margin:10px 0}}
 </style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
 
@@ -1220,6 +1221,29 @@
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
 
+
+    async function protectedStoreRequest(operation,args){
+      const dialog=document.createElement("dialog");
+      dialog.style.cssText="border:1px solid #e6c6d2;border-radius:16px;padding:24px;max-width:calc(100vw - 32px);box-sizing:border-box";
+      const heading=document.createElement("p");heading.textContent="Please verify that you are human.";
+      const slot=document.createElement("div"),cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";
+      dialog.append(heading,slot,cancel);document.body.append(dialog);
+      let widget;
+      try{
+        dialog.showModal();
+        const token=await new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>reject(new Error("Verification timed out")),120000);
+          const finish=(fn,value)=>{clearTimeout(timer);fn(value);};
+          cancel.onclick=()=>finish(reject,new Error("Verification cancelled"));
+          dialog.addEventListener("cancel",e=>{e.preventDefault();finish(reject,new Error("Verification cancelled"));});
+          if(!window.turnstile){finish(reject,new Error("Verification unavailable"));return;}
+          try{widget=window.turnstile.render(slot,{sitekey:"0x4AAAAAAHGLftp-uNOckMIW",action:operation,callback:t=>finish(resolve,t),"error-callback":()=>finish(reject,new Error("Verification failed")),"expired-callback":()=>finish(reject,new Error("Verification expired"))});}catch(e){finish(reject,e);}
+        });
+        const {data,error}=await sb.functions.invoke("store-verify",{body:{token,operation,args}});
+        return {data:data?.data,error:error|| (data?.error?new Error(data.error):null)};
+      }finally{if(widget!==undefined)window.turnstile?.remove(widget);dialog.remove();}
+    }
+
     async function uploadImageToStorage(file) {
       if (!sb || !file) return null;
       const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
@@ -1464,7 +1488,7 @@
       const val=id=>document.getElementById(id).value.trim();
       const message=["Hi Mandiiverse! I'd like a custom quote.","Name: "+val("custom-name"),"Category: "+val("custom-category"),"Product: "+val("custom-type"),"Design: "+val("custom-details"),val("custom-budget")?"Budget: ₹"+val("custom-budget"):"",val("custom-date")?"Preferred delivery: "+val("custom-date"):"","I can share reference photos here."].filter(Boolean).join("\n");
       const btn=e.currentTarget.querySelector("button");btn.disabled=true;
-      try{const {data,error}=await sb.rpc("submit_custom_enquiry",{p_name:val("custom-name"),p_details:message});if(error)throw error;
+      try{const {data,error}=await protectedStoreRequest("enquiry",{p_name:val("custom-name"),p_details:message});if(error)throw error;
       const link=document.createElement("a");link.href="https://wa.me/918828256857?text="+encodeURIComponent(message+"\nEnquiry #"+data);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Enquiry saved! Open WhatsApp to share photos";link.className="btn btn-soft";e.target.querySelectorAll("a.custom-saved-link").forEach(a=>a.remove());link.classList.add("custom-saved-link");e.target.append(link);e.target.reset();showToast("Enquiry saved");}
       catch(err){showToast("Enquiry not saved. Please try again.");}finally{btn.disabled=false;}
     }
@@ -1523,7 +1547,7 @@
     async function loadReviews(){if(!sb)return;const {data,error}=await sb.rpc("public_store_reviews");if(!error){publicReviews=data||[];renderProducts();}}
     function reviewSummary(id){const rows=publicReviews.filter(x=>x.product_id===id);return rows.length?((rows.reduce((n,x)=>n+x.rating,0)/rows.length).toFixed(1)+" / 5 · "+rows.length+" reviews"):"No published reviews yet";}
     function openReview(id){switchView("track");document.getElementById("review-product").value=id;document.getElementById("review-form").scrollIntoView({block:"start"});}
-    async function submitReview(e){e.preventDefault();const f=e.currentTarget,btn=f.querySelector("button");btn.disabled=true;try{const {error}=await sb.rpc("submit_store_review",{p_order:document.getElementById("track-id").value.trim(),p_email:document.getElementById("track-email").value.trim(),p_product:f.elements.product.value,p_name:f.elements.display.value,p_rating:Number(f.elements.rating.value),p_review:f.elements.review.value});if(error)throw error;f.reset();showToast("Review submitted for moderation");}catch(err){showToast("Review not saved. Check shipped order, email and product; only one review per purchase.");}finally{btn.disabled=false;}}
+    async function submitReview(e){e.preventDefault();const f=e.currentTarget,btn=f.querySelector("button");btn.disabled=true;try{const {error}=await protectedStoreRequest("review",{p_order:document.getElementById("track-id").value.trim(),p_email:document.getElementById("track-email").value.trim(),p_product:f.elements.product.value,p_name:f.elements.display.value,p_rating:Number(f.elements.rating.value),p_review:f.elements.review.value});if(error)throw error;f.reset();showToast("Review submitted for moderation");}catch(err){showToast("Review not saved. Check shipped order, email and product; only one review per purchase.");}finally{btn.disabled=false;}}
     async function loadStaleOrders(){if(!sellerUnlocked)return;const {data,error}=await sb.rpc("list_stale_store_orders");if(!sellerUnlocked)return;if(error)return showToast("Reservation review could not load");document.getElementById("stale-orders").innerHTML=(data||[]).map(o=>'<p>'+escapeHtml(o.order_id)+' · ₹'+Number(o.total)+' · '+escapeHtml(new Date(o.created_at).toLocaleString())+' · '+(o.reference_submitted?"UTR submitted — verify bank":"No UTR submitted — check bank before cancellation")+'</p>').join("")||"No unpaid reservations older than 24 hours.";}
     async function moderateReviews(){if(!sellerUnlocked)return;const {data,error}=await sb.from("store_reviews").select("*").order("created_at",{ascending:false});if(!sellerUnlocked)return;if(error)return showToast("Reviews could not load");document.getElementById("seller-reviews").innerHTML=data.map(r=>'<p>'+escapeHtml(r.display_name)+' · '+r.rating+'/5 · '+escapeHtml(r.review)+' <button class="btn btn-soft" data-id="'+r.id+'" data-approved="'+(!r.approved)+'" onclick="setReviewApproval(this.dataset.id,this.dataset.approved===\'true\')">'+(r.approved?"Hide":"Approve")+'</button></p>').join("")||"No reviews yet";}
     async function setReviewApproval(id,approved){if(!sellerUnlocked)return;const {error}=await sb.from("store_reviews").update({approved}).eq("id",id);if(error)return showToast("Review update failed");await moderateReviews();await loadReviews();}
@@ -1864,7 +1888,7 @@
       };
       submittingOrder=true;
       try {
-        const {data,error}=await sb.rpc("place_store_order_v3",{p_pin:pin,p_email:email,p_phone:phone,p_whatsapp_consent:whatsappConsent,p_id:orderId,p_name:name,p_contact:contact,p_addr:addr+" | PIN "+pin,p_note:note,p_method:newOrder.method,p_ref:newOrder.ref,p_coupon:newOrder.coupon,p_total:finalTotal,p_items:bag.map(i=>({id:i.id,qty:i.qty,variant:selectedVariants[i.id] || ""}))});
+        const {data,error}=await protectedStoreRequest("checkout",{p_pin:pin,p_email:email,p_phone:phone,p_whatsapp_consent:whatsappConsent,p_id:orderId,p_name:name,p_contact:contact,p_addr:addr+" | PIN "+pin,p_note:note,p_method:newOrder.method,p_ref:newOrder.ref,p_coupon:newOrder.coupon,p_total:finalTotal,p_items:bag.map(i=>({id:i.id,qty:i.qty,variant:selectedVariants[i.id] || ""}))});
         if(error) throw error;
       } catch(err) { showToast("Order not confirmed. Please contact us before paying again."); console.error(err); submittingOrder=false; return; }
       finally { /* release after successful checkout clears the bag */ }
