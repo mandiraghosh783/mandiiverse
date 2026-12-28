@@ -853,7 +853,7 @@
         </div>
         <div class="policy-card">
           <strong>Prepaid Only (No COD)</strong>
-          Orders are confirmed via UPI (<code>8828256857@ybl</code>), Card, or NetBanking. Share your payment screenshot on Instagram to confirm.
+          Orders are confirmed via UPI (<code>8828256857@ybl</code>). Share your payment screenshot on Instagram to confirm.
         </div>
         <div class="policy-card">
           <strong>Care Instructions</strong>
@@ -877,7 +877,7 @@
             <p style="margin:0 0 6px;font-size:0.85rem;font-weight:700;color:var(--rose-dark);text-transform:uppercase;letter-spacing:0.06em;">About Mandiiverse</p>
             <h1 style="margin:0 0 12px;font-size:1.9rem;">Hi, I'm the maker behind @mandiiverse</h1>
             <p style="margin:0 0 14px;color:var(--muted);">
-              Welcome to my light-pink satin corner of the internet. I sculpt clay keychains and hook cozy crochet pieces in small batches with lots of love and detail. Orders are prepaid online only (UPI, Card, or NetBanking — no Cash on Delivery).
+              Welcome to my light-pink satin corner of the internet. I sculpt clay keychains and hook cozy crochet pieces in small batches with lots of love and detail. Orders are prepaid online only (UPI — no Cash on Delivery).
             </p>
             <a class="btn btn-primary" style="display:inline-block;" href="https://www.instagram.com/mandiiverse" target="_blank" rel="noopener noreferrer">
               Visit @mandiiverse on Instagram ↗
@@ -1094,51 +1094,8 @@
           <input id="cust-note" type="text" placeholder="e.g. gold clasp, pink bow shade, gift note" />
         </div>
 
-        <div style="font-size:0.85rem;font-weight:700;color:var(--muted);">Prepaid Payment Method (No COD)</div>
-        <div class="pay-tabs">
-          <button type="button" class="pay-tab active" data-pay="upi" onclick="setPayMethod('upi')">UPI</button>
-          <button type="button" class="pay-tab" data-pay="card" onclick="setPayMethod('card')">Card</button>
-          <button type="button" class="pay-tab" data-pay="netbanking" onclick="setPayMethod('netbanking')">NetBanking</button>
-        </div>
-
-        <!-- REAL UPI BOX -->
-        <div id="pay-panel-upi" class="upi-box">
-          <div style="font-size:0.9rem;">
-            Pay to UPI ID: <strong>8828256857@ybl</strong>
-            <button type="button" onclick="copyUpi()" style="margin-left:6px;padding:3px 9px;border-radius:8px;border:1px solid var(--rose);background:#fff;color:var(--rose-dark);font-weight:700;cursor:pointer;">Copy</button>
-          </div>
-          <img src="upi-qr.png" alt="Scan to pay 8828256857@ybl" class="upi-qr" onerror="this.style.display='none'" />
-          <div>
-            <a id="upi-deep-link" class="upi-pay-link" href="upi://pay?pa=8828256857@ybl&pn=Mandiiverse&cu=INR" onclick="return launchUpiApp(event, 'generic')">
-              Pay via UPI App
-            </a>
-            <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
-              <button type="button" class="variant-chip" onclick="launchUpiApp(event, 'gpay')">GPay</button>
-              <button type="button" class="variant-chip" onclick="launchUpiApp(event, 'phonepe')">PhonePe</button>
-              <button type="button" class="variant-chip" onclick="launchUpiApp(event, 'paytm')">Paytm</button>
-            </div>
-            <div style="font-size:0.74rem;color:var(--muted);margin-top:6px;">
-              On desktop or inside Instagram's browser? Scan the QR above or tap <strong>Copy</strong> to pay directly in GPay / PhonePe / Paytm.
-            </div>
-          </div>
-          <div class="field" style="margin:12px 0 0;text-align:left;">
-            <label for="upi-ref">UPI Transaction / UTR Reference (after paying)</label>
-            <input id="upi-ref" type="text" placeholder="Enter 12-digit UTR or screenshot note" />
-          </div>
-          <p style="margin:8px 0 0;font-size:0.78rem;color:var(--muted);">
-            After paying, share your payment screenshot on Instagram <strong>@mandiiverse</strong> to confirm dispatch.
-          </p>
-        </div>
-
-        <div id="pay-panel-card" class="hidden" style="background:var(--bg-blush);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;font-size:0.86rem;color:var(--muted);">
-          Card payments are currently processed manually via payment link. Place the order below and DM <strong>@mandiiverse</strong> on Instagram for your secure card payment link.
-        </div>
-
-        <div id="pay-panel-netbanking" class="hidden" style="background:var(--bg-blush);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;font-size:0.86rem;color:var(--muted);">
-          NetBanking transfers are confirmed via Instagram DM. Place your order below and message <strong>@mandiiverse</strong> for bank transfer details.
-        </div>
-
-        <button class="btn btn-primary" style="width:100%;" onclick="placeOrder()">Confirm Prepaid Order</button>
+        <p>Prepaid UPI only. Create your order before paying.</p>
+        <button class="btn btn-primary" style="width:100%;" onclick="placeOrder()">Create Order &amp; Pay</button>
       </div>
     </div>
   </div>
@@ -1149,6 +1106,16 @@
       <h2 style="margin-top:0;color:var(--rose-dark);">Order Placed!</h2>
       <p id="confirm-text" style="color:var(--muted);font-size:0.9rem;"></p>
       <div id="confirm-summary-box" class="summary-preview"></div>
+      <div class="upi-box">
+        <p>Pay the exact order total to <strong>8828256857@ybl</strong>.</p>
+        <img src="upi-qr.png" alt="Static UPI QR — enter exact amount manually" class="upi-qr" onerror="this.style.display='none'" />
+        <p><a id="order-pay-link" class="btn btn-primary">Open UPI App</a> <button class="btn btn-soft" onclick="copyUpi()">Copy UPI ID</button></p>
+        <form onsubmit="submitPaymentReference(event)">
+          <div class="field"><label for="payment-utr">12-digit UTR after payment</label><input id="payment-utr" required inputmode="numeric" pattern="[0-9]{12}" maxlength="12" /></div>
+          <button class="btn btn-primary" type="submit">Submit for Verification</button>
+        </form>
+        <p id="payment-result" aria-live="polite"></p>
+      </div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">
         <button type="button" class="btn btn-soft" onclick="copyOrderSummary()">Copy Order Summary</button>
         <a class="btn btn-soft" href="https://www.instagram.com/mandiiverse" target="_blank" rel="noopener noreferrer">
@@ -1765,6 +1732,15 @@
       copyTextSafe(lastOrderSummaryText, "Order summary copied! Paste in @mandiiverse DM");
     }
 
+    let pendingPayment=null;
+    async function submitPaymentReference(e){
+      e.preventDefault(); if(!pendingPayment)return;
+      const btn=e.currentTarget.querySelector("button");btn.disabled=true;
+      const out=document.getElementById("payment-result");
+      try{const {error}=await sb.rpc("submit_store_payment",{p_id:pendingPayment.id,p_email:pendingPayment.email,p_reference:document.getElementById("payment-utr").value.trim()});if(error)throw error;out.textContent="Reference submitted. Awaiting manual bank verification. Do not pay again.";}
+      catch(err){out.textContent="Reference not saved. Retry or contact Mandiiverse; do not pay again.";}
+      finally{btn.disabled=false;}
+    }
     let submittingOrder = false;
     async function placeOrder() {
       if(submittingOrder || !sb || !bag.length) return showToast("Checkout unavailable or bag empty.");
@@ -1777,7 +1753,7 @@
       if (!email || !document.getElementById("cust-email").checkValidity() || !/^[+]91[6-9][0-9]{9}$/.test(phone)) return showToast("Enter a valid email and Indian mobile number.");
       const addr = document.getElementById("cust-addr").value.trim();
       const note = document.getElementById("cust-note").value.trim();
-      const upiRef = document.getElementById("upi-ref").value.trim();
+      const upiRef = "";
 
       if (!name || !contact || !addr) {
         showToast("Please enter your name, phone/Instagram handle, and delivery address.");
@@ -1808,7 +1784,7 @@
         contact,
         addr,
         note,
-        method: activePayMethod.toUpperCase(),
+        method: "UPI",
         ref: upiRef || "Pending DM screenshot",
         total: finalTotal,
         items: summaryItems.join(", "),
@@ -1837,7 +1813,7 @@
         (note ? `\nNote: ${note}` : "");
 
       bag = [];
-      ["cust-email","cust-phone","cust-contact","cust-name","cust-addr","cust-note","upi-ref"].forEach(id=>{document.getElementById(id).value="";});
+      ["cust-email","cust-phone","cust-contact","cust-name","cust-addr","cust-note"].forEach(id=>{document.getElementById(id).value="";});
       document.getElementById("cust-wa").checked=false;
       appliedCoupon = null;
       const cIn = document.getElementById("coupon-input");
@@ -1849,8 +1825,11 @@
       renderProducts();
       closeBag();
 
-      document.getElementById("confirm-text").innerHTML =
-        `Copy the summary below and paste it into <strong>@mandiiverse</strong> on Instagram along with your payment screenshot.`;
+      pendingPayment={id:orderId,email,total:finalTotal};
+      document.getElementById("order-pay-link").href="upi://pay?pa="+encodeURIComponent(UPI_ID)+"&pn=Mandiiverse&am="+finalTotal+"&cu=INR&tn="+encodeURIComponent(orderId);
+      document.getElementById("payment-utr").value="";
+      document.getElementById("payment-result").textContent="";
+      document.getElementById("confirm-text").textContent="Order saved. Pay only once, then submit your UTR. Payment is not yet verified.";
       document.getElementById("confirm-summary-box").textContent = lastOrderSummaryText;
       document.getElementById("confirm-overlay").classList.remove("hidden");
     }
@@ -1958,7 +1937,7 @@
 
       const statsEl = document.getElementById("seller-stats");
       if (statsEl) {
-        const totalRev = orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+        const totalRev = orders.filter(o=>["Paid","Packed","Shipped"].includes(o.status)).reduce((s,o)=>s+Number(o.total||0),0);
         const lowCount = products.filter(p => p.stock > 0 && p.stock <= 2).length;
         const outCount = products.filter(p => p.stock <= 0).length;
         statsEl.innerHTML = `
@@ -1999,21 +1978,21 @@
         ordEl.innerHTML = orders.length ? "No orders match your search." : "No orders recorded in this browser yet.";
       } else {
         ordEl.innerHTML = filtered.map(o => {
-          const highlightedItems = String(o.items || "").replace(/\[Color:\s*([^\]]+)\]/g, '<span class="stock-badge stock-ok" style="margin-left:4px;">Color: $1</span>');
+          const highlightedItems = escapeHtml(o.items || "").replace(/\[Color:\s*([^\]]+)\]/g, '<span class="stock-badge stock-ok" style="margin-left:4px;">Color: $1</span>');
           const currStatus = o.status || "Pending Payment";
-          const statuses = ["Pending Payment", "Paid", "Packed", "Shipped"];
+          const statuses = ["Pending Payment", "Paid", "Packed", "Shipped","Cancelled"];
           return `
           <div style="padding:12px 0;border-bottom:1px solid var(--rose-soft);">
-            <strong>${o.id}</strong> — ₹${o.total} (${o.method})${o.coupon ? ` · <span class="stock-badge stock-low">Code: ${o.coupon}</span>` : ""} · ${o.time}<br/>
+            <strong>${escapeHtml(o.id)}</strong> — ₹${o.total} (${escapeHtml(o.method)})${o.coupon ? ` · <span class="stock-badge stock-low">Code: ${escapeHtml(o.coupon)}</span>` : ""} · ${escapeHtml(o.time)}<br/>
             <div style="margin:4px 0;color:var(--ink);font-weight:600;">${highlightedItems}</div>
-            <span style="font-size:0.82rem;color:var(--muted);">Buyer: ${o.name} (${o.contact || "no contact"}) | Ref: ${o.ref} | ${o.addr}${o.note ? " | Note: " + o.note : ""}</span>
+            <span style="font-size:0.82rem;color:var(--muted);">Buyer: ${escapeHtml(o.name)} (${escapeHtml(o.contact || "no contact")}) | Ref: ${escapeHtml(o.ref)} | ${escapeHtml(o.addr)}${o.note ? " | Note: " + escapeHtml(o.note) : ""}</span>
             <div style="font-size:0.82rem;">Email: ${escapeHtml(o.email || "Not provided")} · Mobile: ${escapeHtml(o.phone || "Not provided")}</div>
             ${o.whatsapp_consent && o.phone ? `<button type="button" class="btn" data-order="${escapeHtml(o.id)}" onclick="sendOrderWhatsApp(this.dataset.order)">Send WhatsApp Update</button>` : ""}
             <div class="order-meta-bar">
-              <select onchange="updateOrderStatus('${o.id}', this.value)">
+              <select onchange="updateOrderStatus('${escapeHtml(o.id)}', this.value)">
                 ${statuses.map(s => `<option value="${s}" ${currStatus === s ? "selected" : ""}>${s}</option>`).join("")}
               </select>
-              <input type="text" value="${String(o.tracking || "").replace(/"/g, '&quot;')}" onchange="updateOrderTracking('${o.id}', this.value)" placeholder="Shiprocket AWB / Tracking link" style="flex:1;min-width:180px;" />
+              <input type="text" value="${String(o.tracking || "").replace(/"/g, '&quot;')}" onchange="updateOrderTracking('${escapeHtml(o.id)}', this.value)" placeholder="Shiprocket AWB / Tracking link" style="flex:1;min-width:180px;" />
             </div>
           </div>
           `;
@@ -2021,18 +2000,13 @@
       }
     }
 
-    async function updateOrderStatus(id, status) {
-      const o = orders.find(x => x.id === id);
-      if (!o) return;
-      o.status = status;
-      if (sb) {
-        try {
-          const { error } = await sb.from("orders").update({ status }).eq("id", id);
-          if (error) showToast("Status sync failed: " + error.message);
-        } catch (_e) {}
-      }
-      saveState();
-      showToast(`Order ${id} marked as ${status}`);
+    async function updateOrderStatus(id,status){
+      const o=orders.find(x=>x.id===id);if(!o||!sellerUnlocked)return;
+      let refunded=false;
+      if(status==="Paid"&&!confirm("Have you verified the actual bank credit, amount and UTR?")){renderSellerOrders();return;}
+      if(status==="Cancelled"){if(!confirm("Cancel this order? Check for any incoming payment first.")){renderSellerOrders();return;}if(o.status!=="Pending Payment"){refunded=confirm("Confirm that you already issued the refund.");if(!refunded){renderSellerOrders();return;}}}
+      try{const {error}=await sb.rpc("manage_store_order",{p_id:id,p_status:status,p_refund_confirmed:refunded});if(error)throw error;await syncFromPostgres();showToast("Order updated");}
+      catch(err){showToast(err.message||"Update failed");renderSellerOrders();}
     }
 
     async function updateOrderTracking(id, tracking) {
