@@ -844,16 +844,16 @@
         </div>
         <input type="search" id="search-input" class="search-input" placeholder="Search keychains, crochet..." oninput="renderProducts()" />
       </div>
-      <div class="grid" id="product-grid"></div>
+      <button class="btn btn-soft" id="wishlist-toggle" onclick="wishlistOnly=!wishlistOnly;renderProducts()">Show wishlist</button><div class="grid" id="product-grid"></div>
 
       <div class="policy-strip">
         <div class="policy-card">
           <strong>Dispatch &amp; Shipping</strong>
-          Ready-to-ship pieces dispatch in 2–4 working days. Made-to-order pieces take 5–7 days. Pan-India tracked shipping.
+          Handmade to order: 21 calendar days after payment verification, plus estimated transit. Pan-India tracked shipping from Bangalore.
         </div>
         <div class="policy-card">
           <strong>Prepaid Only (No COD)</strong>
-          Orders are confirmed via UPI (<code>8828256857@ybl</code>). Share your payment screenshot on Instagram to confirm.
+          Orders are confirmed via UPI (<code>8828256857@ybl</code>). Submit your UTR after payment and wait for bank verification.
         </div>
         <div class="policy-card">
           <strong>Care Instructions</strong>
@@ -1024,7 +1024,7 @@
       <div class="panel" style="margin-bottom:20px;">
         <h3 style="margin-top:0;">Sales Dashboard</h3>
         <div class="stats-grid" id="seller-stats"></div>
-        <div id="seller-low-stock"></div>
+        <div id="seller-low-stock"></div><h3>Bestsellers by units sold</h3><div id="bestsellers"></div>
         <button class="btn btn-soft" onclick="loadBusiness()">Refresh business dashboard</button>
         <div id="business-summary"></div><div id="monthly-bars"></div><h3>Notification delivery review</h3><button class="btn btn-soft" onclick="loadNotifications()">Load notification attempts</button><div id="notification-list"></div>
         <h3>Expenses</h3>
@@ -1082,7 +1082,7 @@
         <div id="coupon-msg" style="font-size:0.8rem;color:var(--ok);font-weight:700;margin-bottom:8px;" class="hidden"></div>
 
         <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1.1rem;margin-bottom:12px;">
-          <span>Total</span>
+          <span>Items + shipping</span>
           <span id="bag-total">₹0</span>
         </div>
 
@@ -1101,8 +1101,8 @@
         </div>
         <div class="field">
           <label for="cust-addr">Delivery Address &amp; Pincode</label>
-          <textarea id="cust-addr" rows="2" placeholder="Full shipping address" oninput="checkPincodeEta(this.value)"></textarea>
-          <div id="pincode-eta" style="font-size:0.78rem;color:var(--muted);font-weight:600;margin-top:2px;"></div>
+          <textarea id="cust-addr" rows="2" placeholder="Full shipping address" oninput="renderBag()"></textarea>
+          <div class="field"><label for="delivery-pin">Delivery PIN *</label><input id="delivery-pin" inputmode="numeric" maxlength="6" oninput="renderBag()" placeholder="6-digit PIN"></div><div id="pincode-eta" style="font-size:0.78rem;color:var(--muted);font-weight:600;margin-top:2px;"></div>
         </div>
         <div class="field">
           <label for="cust-note">Customization Note (optional)</label>
@@ -1517,13 +1517,18 @@
       renderProducts();
     }
 
+    let wishlist=safeLoad("mv_wishlist",[]),wishlistOnly=false;
+    function toggleWish(id){wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];try{localStorage.setItem("mv_wishlist",JSON.stringify(wishlist));}catch(e){}renderProducts();}
+    function personalise(id){const p=products.find(x=>x.id===id);if(!p)return;switchView("custom");document.getElementById("custom-details").value="Personalise "+p.name+": ";document.getElementById("custom-category").value=p.category==="clay"?"Clay art":"Crochet";}
+    function shippingFee(pin,subtotal){return subtotal>=1499||appliedCoupon==="FREESHIP"?0:pin.startsWith("560")?60:/^5[6-9]/.test(pin)?80:100;}
     function renderProducts() {
+      document.getElementById("wishlist-toggle").textContent=wishlistOnly?"Show all products":"Show wishlist ("+wishlist.length+")";
       const grid = document.getElementById("product-grid");
       const q = (document.getElementById("search-input").value || "").trim().toLowerCase();
       const filtered = products.filter(p => {
         const matchCat = activeCategory === "all" || p.category === activeCategory;
         const matchQ = !q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
-        return matchCat && matchQ;
+        return matchCat && matchQ && (!wishlistOnly || wishlist.includes(p.id));
       });
 
       if (!filtered.length) {
@@ -1584,6 +1589,9 @@
                 <span class="price">₹${p.price}</span>
                 <span class="stock-badge ${badge.cls}">${badge.text}</span>
               </div>
+              <p style="font-size:.8rem">Made to order · 21 calendar days after payment verification</p>
+              <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="toggleWish(this.dataset.id)">${wishlist.includes(p.id)?"♥ Saved":"♡ Wishlist"}</button>
+              <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="personalise(this.dataset.id)">Personalise / request quote</button>
               ${actionHtml}
             </div>
           </article>
@@ -1735,11 +1743,10 @@
         `;
       }).join("");
 
-      const finalTotal = getDiscountedTotal(total);
-      document.getElementById("bag-total").textContent = appliedCoupon && finalTotal < total
-        ? `₹${finalTotal} (was ₹${total})`
-        : `₹${finalTotal}`;
-
+      const subtotal=getDiscountedTotal(total),pin=document.getElementById("delivery-pin").value.trim(),valid=/^[1-9][0-9]{5}$/.test(pin);
+      const finalTotal=subtotal+(valid?shippingFee(pin,subtotal):0);
+      document.getElementById("bag-total").textContent="₹"+finalTotal+(valid?"":" + shipping");
+      document.getElementById("pincode-eta").textContent=valid?"Shipping ₹"+shippingFee(pin,subtotal)+" · Production 21 calendar days after payment verification; estimated transit "+(pin.startsWith("560")?"1–3":/^5[6-9]/.test(pin)?"2–5":"4–8")+" days.":"Enter PIN to calculate shipping.";
       const upiLink = document.getElementById("upi-deep-link");
       if (upiLink) {
         upiLink.href = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=Mandiiverse&am=${finalTotal}&cu=INR`;
@@ -1825,7 +1832,8 @@
       }
 
       const orderId = "MV-" + crypto.randomUUID();
-      const finalTotal = getDiscountedTotal(total);
+      const pin=document.getElementById("delivery-pin").value.trim();if(!/^[1-9][0-9]{5}$/.test(pin))return showToast("Enter a valid delivery PIN");
+      const finalTotal=getDiscountedTotal(total)+shippingFee(pin,getDiscountedTotal(total));
       const newOrder = {
         id: orderId,
         name,
@@ -1843,7 +1851,7 @@
       };
       submittingOrder=true;
       try {
-        const {data,error}=await sb.rpc("place_store_order_v2",{p_email:email,p_phone:phone,p_whatsapp_consent:whatsappConsent,p_id:orderId,p_name:name,p_contact:contact,p_addr:addr,p_note:note,p_method:newOrder.method,p_ref:newOrder.ref,p_coupon:newOrder.coupon,p_total:finalTotal,p_items:bag.map(i=>({id:i.id,qty:i.qty,variant:selectedVariants[i.id] || ""}))});
+        const {data,error}=await sb.rpc("place_store_order_v3",{p_pin:pin,p_email:email,p_phone:phone,p_whatsapp_consent:whatsappConsent,p_id:orderId,p_name:name,p_contact:contact,p_addr:addr+" | PIN "+pin,p_note:note,p_method:newOrder.method,p_ref:newOrder.ref,p_coupon:newOrder.coupon,p_total:finalTotal,p_items:bag.map(i=>({id:i.id,qty:i.qty,variant:selectedVariants[i.id] || ""}))});
         if(error) throw error;
       } catch(err) { showToast("Order not confirmed. Please contact us before paying again."); console.error(err); return; }
       finally { submittingOrder=false; }
@@ -1910,7 +1918,7 @@
       sellerUnlocked=true; closeSellerLogin(); switchView("seller"); await syncFromPostgres(); await loadBusiness();
     }
     async function lockSeller() {
-      sellerUnlocked=false; orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
+      sellerUnlocked=false; orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list","bestsellers"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
     }
 
     let tapCount = 0;
@@ -1960,6 +1968,8 @@
       if(!sellerUnlocked)return;
       if(a.error||b.error)return showToast("Business records could not load");
       const paid=orders.filter(o=>["Paid","Packed","Shipped"].includes(o.status)),rev=paid.reduce((n,o)=>n+Number(o.total),0),expenses=a.data.reduce((n,o)=>n+Number(o.amount),0);
+      const counts={};for(const o of paid){for(const x of (Array.isArray(o.inventory_items)?o.inventory_items:[])){counts[x.id]=(counts[x.id]||0)+Number(x.qty);}}
+      document.getElementById("bestsellers").innerHTML=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([id,n])=>"<p>"+escapeHtml(products.find(p=>p.id===id)?.name||id)+" — "+n+" units</p>").join("")||"No structured paid order history yet.";
       const months={};for(const o of paid){const m=(o.paid_at||o.created_at||"").slice(0,7);if(m)(months[m]??={r:0,e:0}).r+=Number(o.total);}
       for(const o of a.data){const m=o.expense_date.slice(0,7);(months[m]??={r:0,e:0}).e+=Number(o.amount);}
       document.getElementById("business-summary").innerHTML="<p>Recorded revenue: ₹"+rev.toFixed(2)+" · Expenses: ₹"+expenses.toFixed(2)+" · Net recorded earnings: ₹"+(rev-expenses).toFixed(2)+"</p><p>Monthly receipts / expenses (legacy sales use order date)</p>"+Object.keys(months).sort().reverse().map(m=>"<p>"+escapeHtml(m)+": ₹"+months[m].r.toFixed(2)+" / ₹"+months[m].e.toFixed(2)+"</p>").join("");
