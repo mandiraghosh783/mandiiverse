@@ -1561,7 +1561,7 @@
       const q = (document.getElementById("search-input").value || "").trim().toLowerCase();
       const filtered = products.filter(p => {
         const matchCat = activeCategory === "all" || p.category === activeCategory;
-        const matchQ = !q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
+        const matchQ = !q || p.name.toLowerCase().includes(q) || String(p.desc||"").toLowerCase().includes(q);
         return matchCat && matchQ && (!wishlistOnly || wishlist.includes(p.id));
       });
 
@@ -1584,39 +1584,39 @@
         const slideIdx = imgs.length ? ((productSlideIndex[p.id] || 0) % imgs.length) : 0;
         const activeImg = imgs[slideIdx] || fallback;
         const carouselHtml = imgs.length > 1
-          ? `<button type="button" class="carousel-arrow prev" onclick="moveSlide('${p.id}', -1, event)" aria-label="Previous photo">‹</button>
-             <button type="button" class="carousel-arrow next" onclick="moveSlide('${p.id}', 1, event)" aria-label="Next photo">›</button>
+          ? `<button type="button" class="carousel-arrow prev" data-pid="${escapeHtml(p.id)}" onclick="moveSlide(this.dataset.pid, -1, event)" aria-label="Previous photo">‹</button>
+             <button type="button" class="carousel-arrow next" data-pid="${escapeHtml(p.id)}" onclick="moveSlide(this.dataset.pid, 1, event)" aria-label="Next photo">›</button>
              <div class="carousel-dots">
-               ${imgs.map((_, i) => `<button type="button" class="carousel-dot ${i === slideIdx ? 'active' : ''}" onclick="setSlide('${p.id}', ${i}, event)" aria-label="Photo ${i + 1}"></button>`).join("")}
+               ${imgs.map((_, i) => `<button type="button" class="carousel-dot ${i === slideIdx ? 'active' : ''}" data-pid="${escapeHtml(p.id)}" onclick="setSlide(this.dataset.pid, ${i}, event)" aria-label="Photo ${i + 1}"></button>`).join("")}
              </div>`
           : "";
         const actionHtml = p.stock <= 0
           ? `<button class="btn btn-primary" disabled>Out of Stock</button>`
           : (inBagQty > 0
               ? `<div class="card-stepper">
-                   <button class="qty-btn" onclick="changeQty('${p.id}', -1)" aria-label="Decrease quantity">−</button>
+                   <button class="qty-btn" data-pid="${escapeHtml(p.id)}" onclick="changeQty(this.dataset.pid, -1)" aria-label="Decrease quantity">−</button>
                    <div class="qty-info">
                      ${inBagQty} in bag
                      <small>${remaining > 0 ? `${remaining} left` : "Max added"}</small>
                    </div>
-                   <button class="qty-btn" ${remaining <= 0 ? "disabled" : ""} onclick="changeQty('${p.id}', 1)" aria-label="Increase quantity">+</button>
+                   <button class="qty-btn" ${remaining <= 0 ? "disabled" : ""} data-pid="${escapeHtml(p.id)}" onclick="changeQty(this.dataset.pid, 1)" aria-label="Increase quantity">+</button>
                  </div>`
-              : `<button class="btn btn-primary" onclick="addToBag('${p.id}')">Add to Bag</button>`);
+              : `<button class="btn btn-primary" data-pid="${escapeHtml(p.id)}" onclick="addToBag(this.dataset.pid)">Add to Bag</button>`);
         return `
           <article class="card">
             <div class="card-media">
-              <img src="${activeImg}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallback}';" />
+              <img src="${escapeHtml(activeImg)}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='${fallback}';" />
               ${carouselHtml}
-              <span class="cat-pill">${p.category}</span>
+              <span class="cat-pill">${escapeHtml(p.category)}</span>
             </div>
             <div class="card-body">
-              <h3 class="card-title">${p.name}</h3>
-              <p class="card-desc">${p.desc}</p>
+              <h3 class="card-title">${escapeHtml(p.name)}</h3>
+              <p class="card-desc">${escapeHtml(p.desc)}</p>
               ${(p.variants && p.variants.length > 0) ? `
               <div class="variant-row">
                 ${p.variants.map(v => {
                   const chosen = (selectedVariants[p.id] && p.variants.includes(selectedVariants[p.id])) ? selectedVariants[p.id] : p.variants[0];
-                  return `<button type="button" class="variant-chip ${chosen === v ? "active" : ""}" onclick="selectVariant('${p.id}', '${v.replace(/'/g, "\\'")}')">${v}</button>`;
+                  return `<button type="button" class="variant-chip ${chosen === v ? "active" : ""}" data-pid="${escapeHtml(p.id)}" data-variant="${escapeHtml(v)}" onclick="selectVariant(this.dataset.pid,this.dataset.variant)">${escapeHtml(v)}</button>`;
                 }).join("")}
               </div>` : ""}
               <div class="card-meta">
@@ -1771,9 +1771,9 @@
               <div style="font-size:0.84rem;color:var(--muted);">₹${p.price} each</div>
             </div>
             <div class="qty-controls">
-              <button class="qty-btn" onclick="changeQty('${p.id}', -1)">−</button>
+              <button class="qty-btn" data-pid="${escapeHtml(p.id)}" onclick="changeQty(this.dataset.pid, -1)">−</button>
               <span style="min-width:18px;text-align:center;font-weight:700;">${qty}</span>
-              <button class="qty-btn" onclick="changeQty('${p.id}', 1)">+</button>
+              <button class="qty-btn" data-pid="${escapeHtml(p.id)}" onclick="changeQty(this.dataset.pid, 1)">+</button>
             </div>
           </div>
         `;
@@ -1888,7 +1888,7 @@
       };
       submittingOrder=true;
       try {
-        const {data,error}=await protectedStoreRequest("checkout",{p_pin:pin,p_email:email,p_phone:phone,p_whatsapp_consent:whatsappConsent,p_id:orderId,p_name:name,p_contact:contact,p_addr:addr+" | PIN "+pin,p_note:note,p_method:newOrder.method,p_ref:newOrder.ref,p_coupon:newOrder.coupon,p_total:finalTotal,p_items:bag.map(i=>({id:i.id,qty:i.qty,variant:selectedVariants[i.id] || ""}))});
+        const {data,error}=await protectedStoreRequest("checkout",{p_pin:pin,p_email:email,p_phone:phone,p_whatsapp_consent:whatsappConsent,p_id:orderId,p_name:name,p_contact:contact,p_addr:addr+" | PIN "+pin,p_note:note,p_method:newOrder.method,p_ref:newOrder.ref,p_coupon:newOrder.coupon,p_total:finalTotal,p_items:bag.map(i=>({id:i.id,qty:i.qty,variant:(()=>{const p=products.find(x=>x.id===i.id);const vs=p?.variants||[];return vs.includes(selectedVariants[i.id])?selectedVariants[i.id]:(vs[0]||"");})()}))});
         if(error) throw error;
       } catch(err) { showToast("Order not confirmed. Please contact us before paying again."); console.error(err); submittingOrder=false; return; }
       finally { /* release after successful checkout clears the bag */ }
@@ -2027,11 +2027,11 @@
           const variantsStr = Array.isArray(p.variants) ? p.variants.join(", ") : "";
           return `
             <div class="seller-row">
-              <img class="seller-thumb" src="${thumb}" alt="${p.name}" onerror="this.onerror=null;this.src='${fallback}';" />
+              <img class="seller-thumb" src="${escapeHtml(thumb)}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null;this.src='${fallback}';" />
               <div>
                 <strong>${escapeHtml(p.name)}</strong><div><label>Production days (0 = ready to ship)</label><input type="number" min="0" max="120" value="${Number(p.production_days??21)}" data-id="${escapeHtml(p.id)}" onchange="updateProductionDays(this.dataset.id,this.value)"></div>
-                <div style="font-size:0.8rem;color:var(--muted);">${p.category.toUpperCase()} · ₹${p.price}</div>
-                <input type="text" value="${escapeHtml(imgs.join(", "))}" onchange="updateProductImages('${p.id}', this.value)" style="margin-top:4px;width:100%;font-size:0.78rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="photo1.jpg, photo2.jpg" />
+                <div style="font-size:0.8rem;color:var(--muted);">${escapeHtml(p.category.toUpperCase())} · ₹${p.price}</div>
+                <input type="text" value="${escapeHtml(imgs.join(", "))}" data-pid="${escapeHtml(p.id)}" onchange="updateProductImages(this.dataset.pid, this.value)" style="margin-top:4px;width:100%;font-size:0.78rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="photo1.jpg, photo2.jpg" />
                 <div style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;" aria-label="Product gallery">
                   ${imgs.map((url, i) => `
                     <div style="width:78px;text-align:center;">
@@ -2042,20 +2042,20 @@
                 </div>
                 <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;">
                   <label class="variant-chip" style="cursor:pointer;">+ Add Photos
-                    <input type="file" accept="image/*" multiple class="hidden" onchange="handleRowPhotoUpload('${p.id}', event)" />
+                    <input type="file" accept="image/*" multiple class="hidden" data-pid="${escapeHtml(p.id)}" onchange="handleRowPhotoUpload(this.dataset.pid, event)" />
                   </label>
-                  <input type="text" value="${variantsStr.replace(/"/g, '&quot;')}" onchange="updateProductVariants('${p.id}', this.value)" style="flex:1;min-width:140px;font-size:0.76rem;padding:3px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="Colors: e.g. Pink, Red" />
+                  <input type="text" value="${escapeHtml(variantsStr)}" data-pid="${escapeHtml(p.id)}" onchange="updateProductVariants(this.dataset.pid, this.value)" style="flex:1;min-width:140px;font-size:0.76rem;padding:3px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="Colors: e.g. Pink, Red" />
                 </div>
               </div>
               <div>
                 <label style="font-size:0.72rem;color:var(--muted);display:block;">Price (₹)</label>
-                <input type="number" min="1" value="${p.price}" onchange="updateProductPrice('${p.id}', this.value)" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;" />
+                <input type="number" min="1" value="${p.price}" data-pid="${escapeHtml(p.id)}" onchange="updateProductPrice(this.dataset.pid, this.value)" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;" />
               </div>
               <div>
                 <label style="font-size:0.72rem;color:var(--muted);display:block;">Stock</label>
-                <input type="number" min="0" value="${p.stock}" onchange="updateProductStock('${p.id}', this.value)" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;" />
+                <input type="number" min="0" value="${p.stock}" data-pid="${escapeHtml(p.id)}" onchange="updateProductStock(this.dataset.pid, this.value)" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;" />
               </div>
-              <button class="btn btn-danger" onclick="deleteProduct('${p.id}')">Delete</button>
+              <button class="btn btn-danger" data-pid="${escapeHtml(p.id)}" onclick="deleteProduct(this.dataset.pid)">Delete</button>
             </div>
           `;
         }).join("");
@@ -2078,7 +2078,7 @@
       if (lowEl) {
         const lowItems = products.filter(p => p.stock <= 2);
         lowEl.innerHTML = lowItems.length
-          ? `<div class="low-stock-banner">Restock Alert: ${lowItems.map(p => `${p.name} (${p.stock} left)`).join(" · ")}</div>`
+          ? `<div class="low-stock-banner">Restock Alert: ${lowItems.map(p => `${escapeHtml(p.name)} (${p.stock} left)`).join(" · ")}</div>`
           : "";
       }
 
