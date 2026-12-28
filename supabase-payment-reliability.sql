@@ -27,7 +27,16 @@ if not found then raise exception 'Order not pending or reference already submit
 end $$;
 revoke all on function public.submit_store_payment(text,text,text) from public;
 grant execute on function public.submit_store_payment(text,text,text) to anon,authenticated;
-revoke execute on function public.place_store_order(text,text,text,text,text,text,text,integer,jsonb) from public,anon,authenticated;
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as signature
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='place_store_order' and p.prokind='f'
+  loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f.signature);
+  end loop;
+end $$;
 revoke update on public.orders from public,anon,authenticated;
 grant update(tracking) on public.orders to authenticated;
 commit;
