@@ -56,10 +56,17 @@ commit; or length(p_name)>100 or length(p_addr)>1000 or length(coalesce(p_note,'
  shipping:=case when final>=1499 or p_coupon='FREESHIP' then 0 when left(p_pin,3)='560' then 60 when left(p_pin,2) in ('56','57','58','59') then 80 else 100 end;
  final:=final+shipping;
  if final is null or p_total is distinct from final then raise exception 'Price changed or invalid coupon'; end if;
- insert into public.orders(id,name,contact,addr,note,method,ref,total,items,status,tracking,coupon,email,phone,whatsapp_consent,inventory_items,shipping_charge,delivery_pin) values(p_id,p_name,p_contact,p_addr,p_note,p_method,p_ref,final,array_to_string(summary,', '),'Pending Payment','',coalesce(p_coupon,''),p_email,p_phone,coalesce(p_whatsapp_consent,false),p_items,shipping,p_pin);
+ insert into public.orders(id,name,contact,addr,note,method,ref,total,items,status,tracking,coupon,email,phone,whatsapp_consent,inventory_items,shipping_charge,delivery_pin) values(p_id,p_name,p_contact,p_addr,p_note,p_method,p_ref,final,array_to_string(summary,', '),'Pending Payment','',coalesce(p_coupon,''),p_email,p_phone,coalesce(p_whatsapp_consent,false),(select jsonb_agg(j.item || jsonb_build_object('unit_price',p.price,'category',p.category,'name',p.name)) from jsonb_array_elements(p_items) j(item) join public.products p on p.id=j.item->>'id'),shipping,p_pin);
  return p_id;
 end $$;
 revoke all on function public.place_store_order_v3(text,text,text,text,text,text,text,text,integer,jsonb,text,text,boolean,text) from public;
 grant execute on function public.place_store_order_v3(text,text,text,text,text,text,text,text,integer,jsonb,text,text,boolean,text) to anon,authenticated;
 
+do $block$
+declare f record;
+begin
+ for f in select p.oid::regprocedure as signature from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('place_store_order','place_store_order_v2')
+ loop execute format('revoke execute on function %s from public,anon,authenticated',f.signature); end loop;
+end;
+$block$;
 commit;
