@@ -1048,8 +1048,13 @@
           <input id="cust-name" type="text" placeholder="Your name" />
         </div>
         <div class="field">
-          <label for="cust-contact">Phone / Instagram Handle *</label>
-          <input id="cust-contact" type="text" placeholder="e.g. 9876543210 or @yourhandle" />
+          <label for="cust-email">Email address *</label>
+          <input id="cust-email" type="email" maxlength="254" autocomplete="email" required placeholder="Order updates by email" />
+          <label for="cust-phone">Indian mobile number *</label>
+          <input id="cust-phone" type="tel" autocomplete="tel" required placeholder="+91 9876543210" />
+          <label for="cust-contact">Instagram handle (optional)</label>
+          <input id="cust-contact" type="text" placeholder="@yourhandle" />
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;margin:8px 0;"><input id="cust-wa" type="checkbox" style="width:auto;" /> I agree to receive WhatsApp updates about this order.</label>
         </div>
         <div class="field">
           <label for="cust-addr">Delivery Address &amp; Pincode</label>
@@ -1710,7 +1715,12 @@
     async function placeOrder() {
       if(submittingOrder || !sb || !bag.length) return showToast("Checkout unavailable or bag empty.");
       const name = document.getElementById("cust-name").value.trim();
-      const contact = document.getElementById("cust-contact").value.trim();
+      const email = document.getElementById("cust-email").value.trim();
+      const rawPhone = document.getElementById("cust-phone").value.replace(/[\s()-]/g,"");
+      const phone = /^[6-9][0-9]{9}$/.test(rawPhone) ? "+91"+rawPhone : rawPhone;
+      const whatsappConsent = document.getElementById("cust-wa").checked;
+      const contact = document.getElementById("cust-contact").value.trim() || phone;
+      if (!email || !document.getElementById("cust-email").checkValidity() || !/^[+]91[6-9][0-9]{9}$/.test(phone)) return showToast("Enter a valid email and Indian mobile number.");
       const addr = document.getElementById("cust-addr").value.trim();
       const note = document.getElementById("cust-note").value.trim();
       const upiRef = document.getElementById("upi-ref").value.trim();
@@ -1755,7 +1765,7 @@
       };
       submittingOrder=true;
       try {
-        const {data,error}=await sb.rpc("place_store_order",{p_id:orderId,p_name:name,p_contact:contact,p_addr:addr,p_note:note,p_method:newOrder.method,p_ref:newOrder.ref,p_coupon:newOrder.coupon,p_total:finalTotal,p_items:bag.map(i=>({id:i.id,qty:i.qty,variant:selectedVariants[i.id] || ""}))});
+        const {data,error}=await sb.rpc("place_store_order_v2",{p_email:email,p_phone:phone,p_whatsapp_consent:whatsappConsent,p_id:orderId,p_name:name,p_contact:contact,p_addr:addr,p_note:note,p_method:newOrder.method,p_ref:newOrder.ref,p_coupon:newOrder.coupon,p_total:finalTotal,p_items:bag.map(i=>({id:i.id,qty:i.qty,variant:selectedVariants[i.id] || ""}))});
         if(error) throw error;
       } catch(err) { showToast("Order not confirmed. Please contact us before paying again."); console.error(err); return; }
       finally { submittingOrder=false; }
@@ -1773,6 +1783,8 @@
         (note ? `\nNote: ${note}` : "");
 
       bag = [];
+      ["cust-email","cust-phone","cust-contact","cust-name","cust-addr","cust-note","upi-ref"].forEach(id=>{document.getElementById(id).value="";});
+      document.getElementById("cust-wa").checked=false;
       appliedCoupon = null;
       const cIn = document.getElementById("coupon-input");
       if (cIn) cIn.value = "";
@@ -1914,6 +1926,13 @@
       renderSellerOrders();
     }
 
+    function sendOrderWhatsApp(id) {
+      if (!sellerUnlocked) return;
+      const o=orders.find(x=>x.id===id);
+      if (!o || !o.whatsapp_consent || !/^[+]91[6-9][0-9]{9}$/.test(o.phone || "")) return showToast("WhatsApp consent or valid number unavailable.");
+      const msg=["Hi "+o.name+"! Here is your Mandiiverse order update.","Order: "+o.id,"Status: "+o.status,"Items: "+o.items,"Total: ₹"+o.total,o.tracking?"Tracking: "+o.tracking:"","Thank you for supporting Mandiiverse!"].filter(Boolean).join("\n");
+      window.open("https://wa.me/"+o.phone.slice(1)+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
+    }
     function renderSellerOrders() {
       const ordEl = document.getElementById("seller-orders");
       if (!ordEl) return;
@@ -1934,6 +1953,8 @@
             <strong>${o.id}</strong> — ₹${o.total} (${o.method})${o.coupon ? ` · <span class="stock-badge stock-low">Code: ${o.coupon}</span>` : ""} · ${o.time}<br/>
             <div style="margin:4px 0;color:var(--ink);font-weight:600;">${highlightedItems}</div>
             <span style="font-size:0.82rem;color:var(--muted);">Buyer: ${o.name} (${o.contact || "no contact"}) | Ref: ${o.ref} | ${o.addr}${o.note ? " | Note: " + o.note : ""}</span>
+            <div style="font-size:0.82rem;">Email: ${escapeHtml(o.email || "Not provided")} · Mobile: ${escapeHtml(o.phone || "Not provided")}</div>
+            ${o.whatsapp_consent && o.phone ? `<button type="button" class="btn" data-order="${escapeHtml(o.id)}" onclick="sendOrderWhatsApp(this.dataset.order)">Send WhatsApp Update</button>` : ""}
             <div class="order-meta-bar">
               <select onchange="updateOrderStatus('${o.id}', this.value)">
                 ${statuses.map(s => `<option value="${s}" ${currStatus === s ? "selected" : ""}>${s}</option>`).join("")}
