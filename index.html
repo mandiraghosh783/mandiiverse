@@ -1452,8 +1452,8 @@
         if(error) throw error;
         const o=data && data[0];
         if(!o){out.textContent="No matching order. Check your order ID and checkout email.";return;}
-        const stages=["Pending Payment","Paid","Packed","Shipped"];
-        const labels=["Order received — awaiting payment","Payment confirmed","Packed with love","Shipped"];
+        const stages=["Pending Payment","Paid","Making","Packed","Shipped"];
+        const labels=["Order received — awaiting payment","Payment confirmed","Making your order","Packed with love","Shipped"];
         const index=stages.indexOf(o.status);
         out.textContent="Order: "+o.order_id+"\nStatus: "+o.status+"\n\n"+(index>=0?labels.map((label,i)=>(i<=index?"✓ ":"○ ")+label).join("\n"):"")+(o.tracking?"\n\nTracking: "+o.tracking:"");
       } catch(err){out.textContent="Unable to check your order right now. Please try again.";console.error(err);}
@@ -1795,7 +1795,7 @@
       const {error}=await sb.rpc("reject_store_payment",{p_id:id});if(error)return showToast(error.message);await syncFromPostgres();showToast("Reference rejected");
     }
     function printReceipt(id){
-      const o=orders.find(x=>x.id===id);if(!sellerUnlocked||!o||!["Paid","Packed","Shipped"].includes(o.status))return;
+      const o=orders.find(x=>x.id===id);if(!sellerUnlocked||!o||!["Paid","Making","Packed","Shipped"].includes(o.status))return;
       const w=window.open("","_blank");if(!w)return showToast("Allow popups to print receipt");
       const d=w.document;d.title="Mandiiverse payment receipt";d.body.style.cssText="max-width:700px;margin:40px auto;padding:24px;border:2px solid #e9b9ce;font-family:Georgia,serif;color:#4c2940";const h=d.createElement("h1");h.textContent="Mandiiverse · Payment Receipt";d.body.append(h);
       const p=d.createElement("pre");p.style.whiteSpace="pre-wrap";p.style.font="16px sans-serif";p.textContent=["Order: "+o.id,"Customer: "+o.name,"Date: "+o.time,"Items: "+o.items,"Total paid: INR "+o.total,"Payment: UPI","Reference: "+o.ref,"Thank you for supporting handmade art!","Payment receipt — not a GST tax invoice."].join("\n\n");d.body.append(p);w.print();
@@ -1979,9 +1979,10 @@
       const [a,b]=await Promise.all([sb.from("store_expenses").select("*").order("expense_date",{ascending:false}),sb.from("store_custom_requests").select("*").order("created_at",{ascending:false})]);
       if(!sellerUnlocked)return;
       if(a.error||b.error)return showToast("Business records could not load");
-      const paid=orders.filter(o=>["Paid","Packed","Shipped"].includes(o.status)),rev=paid.reduce((n,o)=>n+Number(o.total),0),expenses=a.data.reduce((n,o)=>n+Number(o.amount),0);
-      const counts={};for(const o of paid){for(const x of (Array.isArray(o.inventory_items)?o.inventory_items:[])){counts[x.id]=(counts[x.id]||0)+Number(x.qty);}}
-      document.getElementById("bestsellers").innerHTML=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([id,n])=>"<p>"+escapeHtml(products.find(p=>p.id===id)?.name||id)+" — "+n+" units</p>").join("")||"No structured paid order history yet.";
+      const paid=orders.filter(o=>["Paid","Making","Packed","Shipped"].includes(o.status)),rev=paid.reduce((n,o)=>n+Number(o.total),0),expenses=a.data.reduce((n,o)=>n+Number(o.amount),0);
+      const counts=new Map(),categories=new Map();let unknown=0;
+      for(const o of paid){for(const x of (Array.isArray(o.inventory_items)?o.inventory_items:[])){const v=counts.get(x.id)||{name:x.name||products.find(p=>p.id===x.id)?.name||x.id,qty:0,gross:0};v.qty+=Number(x.qty);if(x.unit_price!=null){const gross=Number(x.unit_price)*Number(x.qty);v.gross+=gross;categories.set(x.category,(categories.get(x.category)||0)+gross);}else unknown+=Number(x.qty);counts.set(x.id,v);}}
+      const ranked=[...counts.values()];document.getElementById("bestsellers").innerHTML=ranked.sort((a,b)=>b.qty-a.qty).map(v=>"<p>"+escapeHtml(v.name)+" — "+v.qty+" units</p>").join("")+"<h4>Gross product sales before discounts, excluding shipping</h4>"+ranked.sort((a,b)=>b.gross-a.gross).map(v=>"<p>"+escapeHtml(v.name)+" — ₹"+v.gross.toFixed(2)+"</p>").join("")+[...categories].map(([k,v])=>"<p>"+escapeHtml(k)+" total: ₹"+v.toFixed(2)+"</p>").join("")+(unknown?"<p>"+unknown+" historical units have no recorded unit price and are excluded from gross sales.</p>":"");
       const months={};for(const o of paid){const m=(o.paid_at||o.created_at||"").slice(0,7);if(m)(months[m]??={r:0,e:0}).r+=Number(o.total);}
       for(const o of a.data){const m=o.expense_date.slice(0,7);(months[m]??={r:0,e:0}).e+=Number(o.amount);}
       document.getElementById("business-summary").innerHTML="<p>Recorded revenue: ₹"+rev.toFixed(2)+" · Expenses: ₹"+expenses.toFixed(2)+" · Net recorded earnings: ₹"+(rev-expenses).toFixed(2)+"</p><p>Monthly receipts / expenses (legacy sales use order date)</p>"+Object.keys(months).sort().reverse().map(m=>"<p>"+escapeHtml(m)+": ₹"+months[m].r.toFixed(2)+" / ₹"+months[m].e.toFixed(2)+"</p>").join("");
@@ -2037,7 +2038,7 @@
 
       const statsEl = document.getElementById("seller-stats");
       if (statsEl) {
-        const totalRev = orders.filter(o=>["Paid","Packed","Shipped"].includes(o.status)).reduce((s,o)=>s+Number(o.total||0),0);
+        const totalRev = orders.filter(o=>["Paid","Making","Packed","Shipped"].includes(o.status)).reduce((s,o)=>s+Number(o.total||0),0);
         const lowCount = products.filter(p => p.stock > 0 && p.stock <= 2).length;
         const outCount = products.filter(p => p.stock <= 0).length;
         statsEl.innerHTML = `
@@ -2080,7 +2081,7 @@
         ordEl.innerHTML = filtered.map(o => {
           const highlightedItems = escapeHtml(o.items || "").replace(/\[Color:\s*([^\]]+)\]/g, '<span class="stock-badge stock-ok" style="margin-left:4px;">Color: $1</span>');
           const currStatus = o.status || "Pending Payment";
-          const statuses = ["Pending Payment", "Paid", "Packed", "Shipped","Cancelled"];
+          const statuses = ["Pending Payment", "Paid", "Making", "Packed", "Shipped","Cancelled"];
           return `
           <div style="padding:12px 0;border-bottom:1px solid var(--rose-soft);">
             <strong>${escapeHtml(o.id)}</strong> — ₹${o.total} (${escapeHtml(o.method)})${o.coupon ? ` · <span class="stock-badge stock-low">Code: ${escapeHtml(o.coupon)}</span>` : ""} · ${escapeHtml(o.time)}<br/>
@@ -2089,8 +2090,9 @@
             <div style="font-size:0.82rem;">Email: ${escapeHtml(o.email || "Not provided")} · Mobile: ${escapeHtml(o.phone || "Not provided")}</div>
             ${o.whatsapp_consent && o.phone ? `<button type="button" class="btn" data-order="${escapeHtml(o.id)}" onclick="sendOrderWhatsApp(this.dataset.order)">Send WhatsApp Update</button>` : ""}
             ${currStatus==="Pending Payment" && o.payment_reference ? `<button class="btn btn-soft" data-order="${escapeHtml(o.id)}" onclick="rejectPayment(this.dataset.order)">Reject UTR</button>` : ""}
-            ${["Paid","Packed","Shipped"].includes(currStatus) ? `<button class="btn btn-soft" data-order="${escapeHtml(o.id)}" onclick="printReceipt(this.dataset.order)">Print / Save PDF Receipt</button>` : ""}
+            ${["Paid","Making","Packed","Shipped"].includes(currStatus) ? `<button class="btn btn-soft" data-order="${escapeHtml(o.id)}" onclick="printReceipt(this.dataset.order)">Print / Save PDF Receipt</button>` : ""}
             ${currStatus==="Pending Payment" && Date.now()-Date.parse(o.created_at)>86400000 ? "<p>Pending over 24 hours — review bank history before cancellation.</p>" : ""}
+            ${o.paid_at ? `<p>Estimated dispatch: ${escapeHtml(new Date(Date.parse(o.paid_at)+21*86400000).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}))}</p>` : ""}
             <div class="order-meta-bar">
               <select data-order="${escapeHtml(o.id)}" onchange="updateOrderStatus(this.dataset.order, this.value)">
                 ${statuses.map(s => `<option value="${s}" ${currStatus === s ? "selected" : ""}>${s}</option>`).join("")}
@@ -2124,7 +2126,7 @@
         return;
       }
       const headers = ["Order ID", "Date", "Status", "Tracking/AWB", "Customer Name", "Contact", "Items & Colors", "Coupon", "Total (INR)", "Method", "Ref/UTR", "Address", "Note"];
-      const esc = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
+      const esc = (v) => {let t=String(v??"");if(/^[\s]*[=+@-]|^[\t\r\n]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
       const rows = orders.map(o => [
         o.id, o.time, o.status || "Pending Payment", o.tracking || "",
         o.name, o.contact || "", o.items, o.coupon || "",
