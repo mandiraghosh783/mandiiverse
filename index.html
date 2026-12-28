@@ -1253,7 +1253,7 @@
           .order("created_at", { ascending: false });
         if (ordErr) {
           console.error("Supabase orders read error:", ordErr.message);
-        } else if (Array.isArray(orderRows)) {
+        } else if (sellerUnlocked && Array.isArray(orderRows)) {
           orders = orderRows.map(o => ({
             ...o,
             time: o.created_at ? new Date(o.created_at).toLocaleString() : ""
@@ -1463,7 +1463,7 @@
       const message=["Hi Mandiiverse! I'd like a custom quote.","Name: "+val("custom-name"),"Category: "+val("custom-category"),"Product: "+val("custom-type"),"Design: "+val("custom-details"),val("custom-budget")?"Budget: ₹"+val("custom-budget"):"",val("custom-date")?"Preferred delivery: "+val("custom-date"):"","I can share reference photos here."].filter(Boolean).join("\n");
       const btn=e.currentTarget.querySelector("button");btn.disabled=true;
       try{const {data,error}=await sb.rpc("submit_custom_enquiry",{p_name:val("custom-name"),p_details:message});if(error)throw error;
-      const link=document.createElement("a");link.href="https://wa.me/918828256857?text="+encodeURIComponent(message+"\nEnquiry #"+data);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Enquiry saved! Open WhatsApp to share photos";link.className="btn btn-soft";e.target.append(link);showToast("Enquiry saved");}
+      const link=document.createElement("a");link.href="https://wa.me/918828256857?text="+encodeURIComponent(message+"\nEnquiry #"+data);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Enquiry saved! Open WhatsApp to share photos";link.className="btn btn-soft";e.target.querySelectorAll("a.custom-saved-link").forEach(a=>a.remove());link.classList.add("custom-saved-link");e.target.append(link);e.target.reset();showToast("Enquiry saved");}
       catch(err){showToast("Enquiry not saved. Please try again.");}finally{btn.disabled=false;}
     }
     function switchView(view) {
@@ -1910,7 +1910,7 @@
       sellerUnlocked=true; closeSellerLogin(); switchView("seller"); await syncFromPostgres(); await loadBusiness();
     }
     async function lockSeller() {
-      sellerUnlocked=false; orders=[]; ["business-summary","expense-list","custom-list","monthly-bars","notification-list"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
+      sellerUnlocked=false; orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
     }
 
     let tapCount = 0;
@@ -2070,10 +2070,10 @@
             ${["Paid","Packed","Shipped"].includes(currStatus) ? `<button class="btn btn-soft" data-order="${escapeHtml(o.id)}" onclick="printReceipt(this.dataset.order)">Print / Save PDF Receipt</button>` : ""}
             ${currStatus==="Pending Payment" && Date.now()-Date.parse(o.created_at)>86400000 ? "<p>Pending over 24 hours — review bank history before cancellation.</p>" : ""}
             <div class="order-meta-bar">
-              <select onchange="updateOrderStatus('${escapeHtml(o.id)}', this.value)">
+              <select data-order="${escapeHtml(o.id)}" onchange="updateOrderStatus(this.dataset.order, this.value)">
                 ${statuses.map(s => `<option value="${s}" ${currStatus === s ? "selected" : ""}>${s}</option>`).join("")}
               </select>
-              <input type="text" value="${String(o.tracking || "").replace(/"/g, '&quot;')}" onchange="updateOrderTracking('${escapeHtml(o.id)}', this.value)" placeholder="Shiprocket AWB / Tracking link" style="flex:1;min-width:180px;" />
+              <input type="text" value="${escapeHtml(o.tracking || "")}" data-order="${escapeHtml(o.id)}" onchange="updateOrderTracking(this.dataset.order, this.value)" placeholder="Shiprocket AWB / Tracking link" style="flex:1;min-width:180px;" />
             </div>
           </div>
           `;
@@ -2086,22 +2086,14 @@
       let refunded=false;
       if(status==="Paid"&&!confirm("Have you verified the actual bank credit, amount and UTR?")){renderSellerOrders();return;}
       if(status==="Cancelled"){if(!confirm("Cancel this order? Check for any incoming payment first.")){renderSellerOrders();return;}if(o.status!=="Pending Payment"){refunded=confirm("Confirm that you already issued the refund.");if(!refunded){renderSellerOrders();return;}}}
-      try{const {error}=await sb.rpc("manage_store_order",{p_id:id,p_status:status,p_refund_confirmed:refunded});if(error)throw error;await syncFromPostgres();showToast("Order updated");}
+      try{const {error}=await sb.rpc("manage_store_order",{p_id:id,p_status:status,p_refund_confirmed:refunded});if(error)throw error;await syncFromPostgres();await loadBusiness();showToast("Order updated");}
       catch(err){showToast(err.message||"Update failed");renderSellerOrders();}
     }
 
     async function updateOrderTracking(id, tracking) {
-      const o = orders.find(x => x.id === id);
-      if (!o) return;
-      o.tracking = tracking.trim();
-      if (sb) {
-        try {
-          const { error } = await sb.from("orders").update({ tracking: o.tracking }).eq("id", id);
-          if (error) showToast("Tracking sync failed: " + error.message);
-        } catch (_e) {}
-      }
-      saveState();
-      showToast("Tracking saved!");
+      const o=orders.find(x=>x.id===id);if(!o||!sellerUnlocked)return;
+      try{const value=tracking.trim();const {error}=await sb.from("orders").update({tracking:value}).eq("id",id);if(error)throw error;o.tracking=value;showToast("Tracking saved!");}
+      catch(err){showToast("Tracking not saved: "+err.message);renderSellerOrders();}
     }
 
     function exportOrdersCsv() {
