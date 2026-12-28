@@ -847,7 +847,7 @@
       </div>
       <button class="btn btn-soft" id="wishlist-toggle" onclick="wishlistOnly=!wishlistOnly;renderProducts()">Show wishlist</button><div class="grid" id="product-grid"></div>
 
-      <div class="panel" style="margin-top:20px"><h2>Store policies</h2><details><summary>Shipping and production</summary><p>Made to order in Bangalore. Allow 21 calendar days after verified payment, plus estimated transit of 1–8 days. Shipping ₹60 Bangalore, ₹80 rest of Karnataka, ₹100 rest of India; free from ₹1,499 after discounts. Delivery estimates are not guarantees.</p></details><details><summary>Cancellation and refunds</summary><p>Contact us promptly to request cancellation. Personalised orders may not be cancellable once work begins; we will explain available remedies before confirming. For defective, damaged, incorrect or undelivered goods, contact us for assessment and appropriate replacement or refund. Your statutory rights are not limited. Approved refunds are manually returned to the original payment source where possible.</p></details><details><summary>Privacy</summary><p>We use your name, email, phone, address and order details to fulfil orders, verify payments and provide support. Necessary data may be processed by our hosting, database, email and delivery providers. WhatsApp updates are optional. Wishlists are stored on your device. Approved reviews publish your chosen display name and review, not your checkout email. Contact ghoshmandira783@gmail.com for privacy requests or corrections.</p></details><details><summary>Contact and complaints</summary><p>Email ghoshmandira783@gmail.com or contact @mandiiverse on Instagram. Please include your order ID; never share your UPI PIN.</p></details></div>
+      <div class="panel" style="margin-top:20px"><h2>Store policies</h2><details><summary>Shipping and production</summary><p>Made to order in Bangalore. Allow the production time shown on the product (normally 21 calendar days) after verified payment, plus estimated transit of 1–8 days. Shipping ₹60 Bangalore, ₹80 rest of Karnataka, ₹100 rest of India; free from ₹1,499 after discounts. Delivery estimates are not guarantees.</p></details><details><summary>Cancellation and refunds</summary><p>Contact us promptly to request cancellation. Personalised orders may not be cancellable once work begins; we will explain available remedies before confirming. For defective, damaged, incorrect or undelivered goods, contact us for assessment and appropriate replacement or refund. Your statutory rights are not limited. Approved refunds are manually returned to the original payment source where possible.</p></details><details><summary>Privacy</summary><p>We use your name, email, phone, address and order details to fulfil orders, verify payments and provide support. Necessary data may be processed by our hosting, database, email and delivery providers. WhatsApp updates are optional. Wishlists are stored on your device. Approved reviews publish your chosen display name and review, not your checkout email. Contact ghoshmandira783@gmail.com for privacy requests or corrections.</p></details><details><summary>Contact and complaints</summary><p>Email ghoshmandira783@gmail.com or contact @mandiiverse on Instagram. Please include your order ID; never share your UPI PIN.</p></details></div>
       <div class="policy-strip">
         <div class="policy-card">
           <strong>Dispatch &amp; Shipping</strong>
@@ -1598,7 +1598,7 @@
                 <span class="price">₹${p.price}</span>
                 <span class="stock-badge ${badge.cls}">${badge.text}</span>
               </div>
-              <p style="font-size:.8rem">Made to order · 21 calendar days after payment verification</p>
+              <p style="font-size:.8rem">${Number(p.production_days??21)===0?"Ready to ship · after payment verification":"Made to order · "+Number(p.production_days??21)+" calendar days after payment verification"}</p>
               <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="toggleWish(this.dataset.id)">${wishlist.includes(p.id)?"♥ Saved":"♡ Wishlist"}</button>
               <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="personalise(this.dataset.id)">Personalise / request quote</button>
               <details><summary>${reviewSummary(p.id)}</summary>${publicReviews.filter(r=>r.product_id===p.id).map(r=>'<p>'+escapeHtml(r.display_name)+' · '+r.rating+'/5<br>'+escapeHtml(r.review)+'</p>').join("")}</details>
@@ -1757,8 +1757,8 @@
       const subtotal=getDiscountedTotal(total),pin=document.getElementById("delivery-pin").value.trim(),valid=/^[1-9][0-9]{5}$/.test(pin);
       const finalTotal=subtotal+(valid?shippingFee(pin,subtotal):0);
       document.getElementById("bag-total").textContent="₹"+finalTotal+(valid?"":" + shipping");
-      const etaDays=pin.startsWith("560")?[1,3]:/^5[6-9]/.test(pin)?[2,5]:[4,8];const dateAfter=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"});};
-      document.getElementById("pincode-eta").textContent=valid?"Shipping ₹"+shippingFee(pin,subtotal)+" · Production 21 calendar days after payment verification; estimated transit "+(pin.startsWith("560")?"1–3":/^5[6-9]/.test(pin)?"2–5":"4–8")+" days. Estimated arrival if payment is verified today: "+dateAfter(21+etaDays[0])+" – "+dateAfter(21+etaDays[1])+".":"Enter PIN to calculate shipping.";
+      const productionDays=Math.max(0,...bag.map(i=>Number(products.find(p=>p.id===i.id)?.production_days??21)));const etaDays=pin.startsWith("560")?[1,3]:/^5[6-9]/.test(pin)?[2,5]:[4,8];const dateAfter=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"});};
+      document.getElementById("pincode-eta").textContent=valid?"Shipping ₹"+shippingFee(pin,subtotal)+" · Production "+productionDays+" calendar days after payment verification; estimated transit "+(pin.startsWith("560")?"1–3":/^5[6-9]/.test(pin)?"2–5":"4–8")+" days. Estimated arrival if payment is verified today: "+dateAfter(productionDays+etaDays[0])+" – "+dateAfter(productionDays+etaDays[1])+".":"Enter PIN to calculate shipping.";
       const upiLink = document.getElementById("upi-deep-link");
       if (upiLink) {
         upiLink.href = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=Mandiiverse&am=${finalTotal}&cu=INR`;
@@ -2004,7 +2004,7 @@
             <div class="seller-row">
               <img class="seller-thumb" src="${thumb}" alt="${p.name}" onerror="this.onerror=null;this.src='${fallback}';" />
               <div>
-                <strong>${p.name}</strong>
+                <strong>${escapeHtml(p.name)}</strong><div><label>Production days (0 = ready to ship)</label><input type="number" min="0" max="120" value="${Number(p.production_days??21)}" data-id="${escapeHtml(p.id)}" onchange="updateProductionDays(this.dataset.id,this.value)"></div>
                 <div style="font-size:0.8rem;color:var(--muted);">${p.category.toUpperCase()} · ₹${p.price}</div>
                 <input type="text" value="${escapeHtml(imgs.join(", "))}" onchange="updateProductImages('${p.id}', this.value)" style="margin-top:4px;width:100%;font-size:0.78rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="photo1.jpg, photo2.jpg" />
                 <div style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;" aria-label="Product gallery">
@@ -2092,7 +2092,7 @@
             ${currStatus==="Pending Payment" && o.payment_reference ? `<button class="btn btn-soft" data-order="${escapeHtml(o.id)}" onclick="rejectPayment(this.dataset.order)">Reject UTR</button>` : ""}
             ${["Paid","Making","Packed","Shipped"].includes(currStatus) ? `<button class="btn btn-soft" data-order="${escapeHtml(o.id)}" onclick="printReceipt(this.dataset.order)">Print / Save PDF Receipt</button>` : ""}
             ${currStatus==="Pending Payment" && Date.now()-Date.parse(o.created_at)>86400000 ? "<p>Pending over 24 hours — review bank history before cancellation.</p>" : ""}
-            ${o.paid_at ? `<p>Estimated dispatch: ${escapeHtml(new Date(Date.parse(o.paid_at)+21*86400000).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}))}</p>` : ""}
+            ${o.paid_at ? `<p>Estimated dispatch: ${escapeHtml(new Date(Date.parse(o.paid_at)+Number(o.production_days??21)*86400000).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}))}</p>` : ""}
             <div class="order-meta-bar">
               <select data-order="${escapeHtml(o.id)}" onchange="updateOrderStatus(this.dataset.order, this.value)">
                 ${statuses.map(s => `<option value="${s}" ${currStatus === s ? "selected" : ""}>${s}</option>`).join("")}
@@ -2145,6 +2145,7 @@
       showToast("Orders CSV exported!");
     }
 
+    async function updateProductionDays(id,value){if(!sellerUnlocked)return;const days=Number(value);if(value===""||!Number.isInteger(days)||days<0||days>120){showToast("Enter 0–120 days");renderSeller();return;}const {error}=await sb.from("products").update({production_days:days}).eq("id",id);if(error){showToast("Production time not saved");renderSeller();return;}const p=products.find(x=>x.id===id);if(p)p.production_days=days;saveState();renderProducts();showToast("Production time saved");}
     async function updateProductStock(id, val) {
       const p = products.find(x => x.id === id);
       if (!p) return;
