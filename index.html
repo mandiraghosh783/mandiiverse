@@ -823,6 +823,8 @@
       <nav class="nav-links">
         <button class="nav-btn active" data-view="shop" onclick="switchView('shop')">Shop</button>
         <button class="nav-btn" data-view="about" onclick="switchView('about')">About Us</button>
+        <button class="nav-btn" data-view="custom" onclick="switchView('custom')">Custom Orders</button>
+        <button class="nav-btn" data-view="track" onclick="switchView('track')">Track Order</button>
         <button class="nav-btn" data-view="contact" onclick="switchView('contact')">Contact</button>
         <button class="bag-btn" onclick="openBag()">
           Bag <span class="bag-count" id="bag-count">0</span>
@@ -917,6 +919,32 @@
       </div>
     </section>
 
+    <section id="view-track" class="hidden">
+      <div class="panel" style="max-width:620px;margin:0 auto;">
+        <h2>Track Your Order</h2><p style="color:var(--muted);">Follow your handmade goodies on their journey to you!</p>
+        <form onsubmit="trackCustomerOrder(event)">
+          <div class="field"><label for="track-id">Order ID</label><input id="track-id" required maxlength="80" placeholder="MV-..." /></div>
+          <div class="field"><label for="track-email">Checkout email</label><input id="track-email" type="email" required maxlength="254" autocomplete="email" /></div>
+          <button class="btn btn-primary" type="submit">Track My Order</button>
+        </form>
+        <div id="track-result" aria-live="polite" style="margin-top:18px;white-space:pre-wrap;overflow-wrap:anywhere;"></div>
+      </div>
+    </section>
+    <section id="view-custom" class="hidden">
+      <div class="panel" style="max-width:650px;margin:0 auto;">
+        <h2>Made Especially For You</h2><p style="color:var(--muted);">Tell us about your dream handmade creation. We'll confirm pricing and availability before payment.</p>
+        <form onsubmit="requestCustomQuote(event)">
+          <div class="field"><label for="custom-name">Your name *</label><input id="custom-name" required maxlength="100" /></div>
+          <div class="field"><label for="custom-category">Category *</label><select id="custom-category" required><option value="">Choose category</option><option>Clay art</option><option>Crochet</option></select></div>
+          <div class="field"><label for="custom-type">Product type *</label><select id="custom-type" required><option value="">Choose product</option><option>Keychain</option><option>Doll</option><option>Couple figurine</option><option>Miniature pet</option><option>Other</option></select></div>
+          <div class="field"><label for="custom-details">Design details *</label><textarea id="custom-details" required maxlength="1200" rows="4" placeholder="Character, colours, size, quantity..."></textarea></div>
+          <div class="field"><label for="custom-budget">Approximate budget (₹)</label><input id="custom-budget" type="number" min="1" max="1000000" /></div>
+          <div class="field"><label for="custom-date">Preferred delivery date</label><input id="custom-date" type="date" /></div>
+          <p style="color:var(--muted);">Attach reference photos in WhatsApp after opening the chat. Your request is sent only when you press Send there. Delivery dates are subject to confirmation.</p>
+          <button class="btn btn-primary" type="submit">Request a Custom Quote on WhatsApp</button>
+        </form>
+      </div>
+    </section>
     <!-- HIDDEN SELLER STUDIO -->
     <section id="view-seller" class="hidden">
       <div class="panel" style="margin-bottom:20px;">
@@ -1420,12 +1448,38 @@
       showToast("Portrait reset to me.jpg");
     }
 
+    async function trackCustomerOrder(e) {
+      e.preventDefault();
+      const out=document.getElementById("track-result");
+      const btn=e.currentTarget.querySelector("button");
+      const id=document.getElementById("track-id").value.trim();
+      const email=document.getElementById("track-email").value.trim();
+      out.textContent="Checking your order…"; btn.disabled=true;
+      try {
+        if(!sb) throw Error("Unavailable");
+        const {data,error}=await sb.rpc("track_store_order",{p_id:id,p_email:email});
+        if(error) throw error;
+        const o=data && data[0];
+        if(!o){out.textContent="No matching order. Check your order ID and checkout email.";return;}
+        const stages=["Pending Payment","Paid","Packed","Shipped"];
+        const labels=["Order received — awaiting payment","Payment confirmed","Packed with love","Shipped"];
+        const index=stages.indexOf(o.status);
+        out.textContent="Order: "+o.order_id+"\nStatus: "+o.status+"\n\n"+(index>=0?labels.map((label,i)=>(i<=index?"✓ ":"○ ")+label).join("\n"):"")+(o.tracking?"\n\nTracking: "+o.tracking:"");
+      } catch(err){out.textContent="Unable to check your order right now. Please try again.";console.error(err);}
+      finally{btn.disabled=false;}
+    }
+    function requestCustomQuote(e) {
+      e.preventDefault();
+      const val=id=>document.getElementById(id).value.trim();
+      const message=["Hi Mandiiverse! I'd like a custom quote.","Name: "+val("custom-name"),"Category: "+val("custom-category"),"Product: "+val("custom-type"),"Design: "+val("custom-details"),val("custom-budget")?"Budget: ₹"+val("custom-budget"):"",val("custom-date")?"Preferred delivery: "+val("custom-date"):"","I can share reference photos here."].filter(Boolean).join("\n");
+      window.open("https://wa.me/918828256857?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+    }
     function switchView(view) {
       if (view === "seller" && !sellerUnlocked) {
         openSellerLogin();
         return;
       }
-      ["shop", "about", "contact", "seller"].forEach(v => {
+      ["shop", "about", "contact", "custom", "track", "seller"].forEach(v => {
         document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
       });
       document.querySelectorAll(".nav-btn").forEach(btn => {
