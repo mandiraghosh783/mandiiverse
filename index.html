@@ -1884,7 +1884,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       refreshPaymentQR(); document.getElementById("payment-utr").value="";
       document.getElementById("payment-result").textContent=o.reference_submitted?"Reference already submitted. Do not pay again.":o.rejected?"Reference rejected. Check your bank history before resubmitting.":"If already paid, submit your reference without paying again.";
       document.getElementById("confirm-text").textContent="Resume order payment, never pay twice.";
-      document.getElementById("confirm-overlay").classList.remove("hidden");
+      mvOpenPayment();
       }catch(err){out.textContent="Unable to resume payment. Try again.";}
     }
     async function rejectPayment(id){
@@ -1988,7 +1988,6 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       saveState();
       updateBagCount();
       renderProducts();
-      closeBag();
 
       pendingPayment={id:orderId,email,total:finalTotal}; mvGift();
       document.getElementById("order-pay-link").href="upi://pay?pa="+encodeURIComponent(UPI_ID)+"&pn=Mandiiverse&am="+finalTotal+"&cu=INR&tn="+encodeURIComponent(orderId);
@@ -1996,7 +1995,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       document.getElementById("payment-result").textContent="";
       document.getElementById("confirm-text").textContent="Order saved. Pay only once, then submit your UTR. Payment is not yet verified.";
       document.getElementById("confirm-summary-box").textContent = lastOrderSummaryText;
-      document.getElementById("confirm-overlay").classList.remove("hidden");
+      mvOpenPayment();
     }
 
     function closeConfirm() {
@@ -2024,7 +2023,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       if (!sb) return showToast("Database unavailable");
       const {data,error} = await sb.auth.signInWithPassword({email:document.getElementById("seller-email").value.trim(),password:document.getElementById("seller-pass").value});
       if(error || data.user?.id !== SELLER_UID) { await sb.auth.signOut(); return showToast("Seller login failed"); }
-      sellerUnlocked=true; closeSellerLogin(); switchView("seller"); await syncFromPostgres(); await loadBusiness();
+      sellerUnlocked=true; mvFinishSellerLogin(); await syncFromPostgres(); await loadBusiness();
     }
     async function lockSeller() {
       sellerUnlocked=false; document.getElementById("mv-review-photo-editor").replaceChildren(); mvDraft=null; document.getElementById("mv-reel-editor").replaceChildren(); orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list","bestsellers","seller-reviews","stale-orders"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
@@ -2455,5 +2454,37 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
   </script>
 <script>window.addEventListener("load",()=>loadReviews());
 window.addEventListener("load",()=>{if(location.hash==="#review"){openReview();}else if(location.hash==="#track"){switchView("track");document.getElementById("track-id").focus();}});
-</script><aside id="mv-happy-note" aria-label="A little happiness" style="position:fixed;bottom:18px;left:16px;z-index:40;max-width:calc(100vw - 32px)"><div id="mv-happy-card" hidden style="width:min(280px,calc(100vw - 40px));background:#fff8fc;color:#75405f;border:1px solid #edc7dd;border-radius:22px;padding:18px;box-shadow:0 8px 30px #8c426522;margin-bottom:10px"><button type="button" aria-label="Close happiness note" onclick="document.getElementById('mv-happy-card').hidden=true;document.getElementById('mv-happy-button').setAttribute('aria-expanded','false')" style="float:right;border:0;background:transparent;color:#75405f;font-size:20px;cursor:pointer">×</button><strong>💌 A little note for you</strong><p id="mv-happy-message" aria-live="polite" style="line-height:1.6;margin:14px 0"></p><button type="button" onclick="mvHappyNote()" style="border:0;border-radius:20px;background:#f6d9e9;color:#75405f;padding:9px 14px;cursor:pointer">Another little hug ♡</button></div><button id="mv-happy-button" type="button" aria-expanded="false" aria-controls="mv-happy-card" onclick="mvHappyNote()" style="border:1px solid #e9bcd5;border-radius:30px;background:#fff0f8;color:#75405f;padding:12px 16px;font:inherit;font-weight:600;box-shadow:0 4px 16px #8c426522;cursor:pointer">💌 A little happiness</button></aside><script>let mvLastHappy=-1;function mvHappyNote(){const notes=["You don't have to bloom every day to be growing. 🌷","Little steps are still steps. Be proud of yours!","You deserve the same kindness you give others. ♡","May something unexpectedly lovely happen to you today.","Rest is a beautiful part of growing, too.","Your pace is your own, and that's perfectly okay.","The world has room for your little dreams. ✨","You are allowed to celebrate the smallest victories.","A tiny moment of joy is worth making time for.","Sending you a little pocketful of sunshine. ☀️","You don't need a perfect day to find a beautiful moment.","May today be gentle with you. ♡"];let i=Math.floor(Math.random()*notes.length);if(i===mvLastHappy)i=(i+1)%notes.length;mvLastHappy=i;document.getElementById("mv-happy-card").hidden=false;document.getElementById("mv-happy-button").setAttribute("aria-expanded","true");document.getElementById("mv-happy-message").textContent=notes[i]}</script><script>function mvStudioTab(id){const tabs=[...document.querySelectorAll(".mv-studio-nav [role=tab]")];if(!tabs.some(t=>t.id==="studio-tab-"+id))return;tabs.forEach(t=>{const on=t.id==="studio-tab-"+id;t.setAttribute("aria-selected",String(on));t.tabIndex=on?0:-1;document.getElementById(t.getAttribute("aria-controls")).classList.toggle("hidden",!on)});if(!sellerUnlocked)return;if(id==="overview"||id==="finances"||id==="custom")loadBusiness();if(id==="reviews")moderateReviews();if(id==="orders")loadStaleOrders();if(id==="settings")loadNotifications()}document.querySelector(".mv-studio-nav").addEventListener("keydown",e=>{const t=[...e.currentTarget.querySelectorAll("[role=tab]")],i=t.indexOf(document.activeElement);if(i<0)return;let n=e.key==="ArrowRight"||e.key==="ArrowDown"?(i+1)%t.length:e.key==="ArrowLeft"||e.key==="ArrowUp"?(i+t.length-1)%t.length:e.key==="Home"?0:e.key==="End"?t.length-1:-1;if(n<0)return;e.preventDefault();t[n].click();t[n].focus()});</script><script>function mvBrowseAll(){switchView("shop");wishlistOnly=false;document.getElementById("search-input").value="";setCategory("all");requestAnimationFrame(()=>{const target=document.getElementById("mv-shop-start"),header=document.querySelector("header");if(!target)return;const top=target.getBoundingClientRect().top+window.scrollY-(header?header.getBoundingClientRect().height:0)-12;window.scrollTo({top:Math.max(0,top),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})})}</script></body>
+</script><aside id="mv-happy-note" aria-label="A little happiness" style="position:fixed;bottom:18px;left:16px;z-index:40;max-width:calc(100vw - 32px)"><div id="mv-happy-card" hidden style="width:min(280px,calc(100vw - 40px));background:#fff8fc;color:#75405f;border:1px solid #edc7dd;border-radius:22px;padding:18px;box-shadow:0 8px 30px #8c426522;margin-bottom:10px"><button type="button" aria-label="Close happiness note" onclick="document.getElementById('mv-happy-card').hidden=true;document.getElementById('mv-happy-button').setAttribute('aria-expanded','false')" style="float:right;border:0;background:transparent;color:#75405f;font-size:20px;cursor:pointer">×</button><strong>💌 A little note for you</strong><p id="mv-happy-message" aria-live="polite" style="line-height:1.6;margin:14px 0"></p><button type="button" onclick="mvHappyNote()" style="border:0;border-radius:20px;background:#f6d9e9;color:#75405f;padding:9px 14px;cursor:pointer">Another little hug ♡</button></div><button id="mv-happy-button" type="button" aria-expanded="false" aria-controls="mv-happy-card" onclick="mvHappyNote()" style="border:1px solid #e9bcd5;border-radius:30px;background:#fff0f8;color:#75405f;padding:12px 16px;font:inherit;font-weight:600;box-shadow:0 4px 16px #8c426522;cursor:pointer">💌 A little happiness</button></aside><script>let mvLastHappy=-1;function mvHappyNote(){const notes=["You don't have to bloom every day to be growing. 🌷","Little steps are still steps. Be proud of yours!","You deserve the same kindness you give others. ♡","May something unexpectedly lovely happen to you today.","Rest is a beautiful part of growing, too.","Your pace is your own, and that's perfectly okay.","The world has room for your little dreams. ✨","You are allowed to celebrate the smallest victories.","A tiny moment of joy is worth making time for.","Sending you a little pocketful of sunshine. ☀️","You don't need a perfect day to find a beautiful moment.","May today be gentle with you. ♡"];let i=Math.floor(Math.random()*notes.length);if(i===mvLastHappy)i=(i+1)%notes.length;mvLastHappy=i;document.getElementById("mv-happy-card").hidden=false;document.getElementById("mv-happy-button").setAttribute("aria-expanded","true");document.getElementById("mv-happy-message").textContent=notes[i]}</script><script>function mvStudioTab(id){const tabs=[...document.querySelectorAll(".mv-studio-nav [role=tab]")];if(!tabs.some(t=>t.id==="studio-tab-"+id))return;tabs.forEach(t=>{const on=t.id==="studio-tab-"+id;t.setAttribute("aria-selected",String(on));t.tabIndex=on?0:-1;document.getElementById(t.getAttribute("aria-controls")).classList.toggle("hidden",!on)});if(!sellerUnlocked)return;if(id==="overview"||id==="finances"||id==="custom")loadBusiness();if(id==="reviews")moderateReviews();if(id==="orders")loadStaleOrders();if(id==="settings")loadNotifications()}document.querySelector(".mv-studio-nav").addEventListener("keydown",e=>{const t=[...e.currentTarget.querySelectorAll("[role=tab]")],i=t.indexOf(document.activeElement);if(i<0)return;let n=e.key==="ArrowRight"||e.key==="ArrowDown"?(i+1)%t.length:e.key==="ArrowLeft"||e.key==="ArrowUp"?(i+t.length-1)%t.length:e.key==="Home"?0:e.key==="End"?t.length-1:-1;if(n<0)return;e.preventDefault();t[n].click();t[n].focus()});</script><script>function mvBrowseAll(){switchView("shop");wishlistOnly=false;document.getElementById("search-input").value="";setCategory("all");requestAnimationFrame(()=>{const target=document.getElementById("mv-shop-start"),header=document.querySelector("header");if(!target)return;const top=target.getBoundingClientRect().top+window.scrollY-(header?header.getBoundingClientRect().height:0)-12;window.scrollTo({top:Math.max(0,top),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})})}</script><script>
+(function(){
+const views=["shop","about","contact","custom","track","reviews","seller"], overlays=["bag","confirm","seller-login"];
+const originalSwitch=window.switchView;
+let restoring=false;
+function currentView(){return views.find(v=>!document.getElementById("view-"+v).classList.contains("hidden"))||"shop";}
+function currentOverlay(){return overlays.find(v=>!document.getElementById(v+"-overlay").classList.contains("hidden"))||null;}
+function state(view,overlay=null){return {mvNavigation:true,view,overlay};}
+function url(view){return location.pathname+location.search+(view==="shop"?"":view==="reviews"?"#reviews":"#"+view);}
+function record(view,overlay=null,replace=false){const prev=history.state;if(!replace&&prev?.mvNavigation&&prev.view===view&&prev.overlay===overlay)return;history[replace?"replaceState":"pushState"](state(view,overlay), "",url(view));}
+function hideOverlays(){overlays.forEach(v=>document.getElementById(v+"-overlay").classList.add("hidden"));}
+function restore(st){restoring=true;try{hideOverlays();let view=views.includes(st?.view)?st.view:"shop";if(view==="seller"&&!sellerUnlocked)view="shop";originalSwitch(view);if(st?.overlay==="bag"){renderBag();document.getElementById("bag-overlay").classList.remove("hidden");}else if(st?.overlay==="confirm"&&pendingPayment){document.getElementById("confirm-overlay").classList.remove("hidden");}else if(st?.overlay==="seller-login"&&!sellerUnlocked){document.getElementById("seller-login-overlay").classList.remove("hidden");}}finally{restoring=false;}}
+window.switchView=function(view){if(!views.includes(view))return;if(view==="seller"&&!sellerUnlocked){window.openSellerLogin();return;}hideOverlays();originalSwitch(view);if(!restoring)record(view,null,!!history.state?.overlay);};
+function openOverlay(name){const prev=currentOverlay();hideOverlays();document.getElementById(name+"-overlay").classList.remove("hidden");if(!restoring)record(currentView(),name,!!prev);}
+function closeOverlay(name){document.getElementById(name+"-overlay").classList.add("hidden");if(!restoring&&history.state?.mvNavigation&&history.state.overlay===name)history.back();}
+window.openBag=function(){renderBag();openOverlay("bag");};
+window.closeBag=function(){closeOverlay("bag");};
+window.openSellerLogin=function(){document.getElementById("seller-pass").value="";openOverlay("seller-login");};
+window.closeSellerLogin=function(){closeOverlay("seller-login");};
+window.closeConfirm=function(){closeOverlay("confirm");};
+window.mvOpenPayment=function(){openOverlay("confirm");};
+window.mvFinishCheckout=function(){openOverlay("confirm");};
+window.mvFinishSellerLogin=function(){window.switchView("seller");};
+const initialHash=location.hash;
+const initialView=initialHash==="#review"?"reviews":views.includes(initialHash.slice(1))?initialHash.slice(1):currentView();
+record(initialView,currentOverlay(),true);
+if(initialHash==="#review")history.replaceState(state("reviews"),"",location.pathname+location.search+"#review");
+else if(initialView!==currentView()&&initialView!=="seller")restore(state(initialView));
+window.addEventListener("popstate",e=>{if(e.state?.mvNavigation)restore(e.state);else restore(state("shop"));});
+})();
+</script>
+<style>body:has(#bag-overlay:not(.hidden)) #mv-happy-note,body:has(#confirm-overlay:not(.hidden)) #mv-happy-note,body:has(#seller-login-overlay:not(.hidden)) #mv-happy-note{display:none!important}</style>
+</body>
 </html>
