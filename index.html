@@ -810,7 +810,8 @@
       z-index: 60;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
     }
-  </style>
+  @media(max-width:600px){.controls,.order-meta-bar{flex-wrap:wrap}.panel,.bag-item{min-width:0;overflow-wrap:anywhere}input,select,textarea{max-width:100%;box-sizing:border-box}.btn{white-space:normal;max-width:100%}img{max-width:100%}details{margin:10px 0}}
+</style>
 </head>
 <body>
 
@@ -846,6 +847,7 @@
       </div>
       <button class="btn btn-soft" id="wishlist-toggle" onclick="wishlistOnly=!wishlistOnly;renderProducts()">Show wishlist</button><div class="grid" id="product-grid"></div>
 
+      <div class="panel" style="margin-top:20px"><h2>Store policies</h2><details><summary>Shipping and production</summary><p>Made to order in Bangalore. Allow 21 calendar days after verified payment, plus estimated transit of 1–8 days. Shipping ₹60 Bangalore, ₹80 rest of Karnataka, ₹100 rest of India; free from ₹1,499 after discounts. Delivery estimates are not guarantees.</p></details><details><summary>Cancellation and refunds</summary><p>Contact us promptly to request cancellation. Personalised orders may not be cancellable once work begins; we will explain available remedies before confirming. For defective, damaged, incorrect or undelivered goods, contact us for assessment and appropriate replacement or refund. Your statutory rights are not limited. Approved refunds are manually returned to the original payment source where possible.</p></details><details><summary>Privacy</summary><p>We use your name, email, phone, address and order details to fulfil orders, verify payments and provide support. Necessary data may be processed by our hosting, database, email and delivery providers. WhatsApp updates are optional. Wishlists are stored on your device. Approved reviews publish your chosen display name and review, not your checkout email. Contact ghoshmandira783@gmail.com for privacy requests or corrections.</p></details><details><summary>Contact and complaints</summary><p>Email ghoshmandira783@gmail.com or contact @mandiiverse on Instagram. Please include your order ID; never share your UPI PIN.</p></details></div>
       <div class="policy-strip">
         <div class="policy-card">
           <strong>Dispatch &amp; Shipping</strong>
@@ -861,7 +863,7 @@
         </div>
         <div class="policy-card">
           <strong>Returns &amp; Damage</strong>
-          Handmade items are non-returnable. For transit damage, send an uncut unboxing video within 24 hours of delivery on <strong>@mandiiverse</strong>.
+          Contact us promptly about transit damage, defects or incorrect items. Photos or an unboxing video help us assess the issue; statutory rights remain unaffected.
         </div>
       </div>
     </section>
@@ -927,7 +929,7 @@
           <div class="field"><label for="track-email">Checkout email</label><input id="track-email" type="email" required maxlength="254" autocomplete="email" /></div>
           <button class="btn btn-primary" type="submit">Track My Order</button>
         </form>
-        <button type="button" class="btn btn-soft" onclick="resumePayment()">Resume UPI payment</button><div id="track-result" aria-live="polite" style="margin-top:18px;white-space:pre-wrap;overflow-wrap:anywhere;"></div>
+        <button type="button" class="btn btn-soft" onclick="resumePayment()">Resume UPI payment</button><form id="review-form" onsubmit="submitReview(event)"><h3>Review a shipped purchase</h3><p>Enter your order ID and checkout email above, then select your purchased product from its card.</p><input id="review-product" name="product" readonly required placeholder="Select product from shop"><div class="field"><label>Display name</label><input name="display" maxlength="60" required></div><div class="field"><label>Rating</label><select name="rating"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></div><div class="field"><label>Review (public after approval)</label><textarea name="review" maxlength="1000" required></textarea></div><button class="btn btn-primary">Submit review</button></form><div id="track-result" aria-live="polite" style="margin-top:18px;white-space:pre-wrap;overflow-wrap:anywhere;"></div>
       </div>
     </section>
     <section id="view-custom" class="hidden">
@@ -1024,7 +1026,7 @@
       <div class="panel" style="margin-bottom:20px;">
         <h3 style="margin-top:0;">Sales Dashboard</h3>
         <div class="stats-grid" id="seller-stats"></div>
-        <div id="seller-low-stock"></div><h3>Bestsellers by units sold</h3><div id="bestsellers"></div>
+        <div id="seller-low-stock"></div><h3>Review moderation</h3><button class="btn btn-soft" onclick="moderateReviews()">Load reviews</button><div id="seller-reviews"></div><h3>Bestsellers by units sold</h3><div id="bestsellers"></div>
         <button class="btn btn-soft" onclick="loadBusiness()">Refresh business dashboard</button>
         <div id="business-summary"></div><div id="monthly-bars"></div><h3>Notification delivery review</h3><button class="btn btn-soft" onclick="loadNotifications()">Load notification attempts</button><div id="notification-list"></div>
         <h3>Expenses</h3>
@@ -1517,6 +1519,13 @@
       renderProducts();
     }
 
+    let publicReviews=[];
+    async function loadReviews(){if(!sb)return;const {data,error}=await sb.rpc("public_store_reviews");if(!error){publicReviews=data||[];renderProducts();}}
+    function reviewSummary(id){const rows=publicReviews.filter(x=>x.product_id===id);return rows.length?((rows.reduce((n,x)=>n+x.rating,0)/rows.length).toFixed(1)+" / 5 · "+rows.length+" reviews"):"No published reviews yet";}
+    function openReview(id){switchView("track");document.getElementById("review-product").value=id;document.getElementById("review-form").scrollIntoView({block:"start"});}
+    async function submitReview(e){e.preventDefault();const f=e.currentTarget,btn=f.querySelector("button");btn.disabled=true;try{const {error}=await sb.rpc("submit_store_review",{p_order:document.getElementById("track-id").value.trim(),p_email:document.getElementById("track-email").value.trim(),p_product:f.elements.product.value,p_name:f.elements.display.value,p_rating:Number(f.elements.rating.value),p_review:f.elements.review.value});if(error)throw error;f.reset();showToast("Review submitted for moderation");}catch(err){showToast("Review not saved. Check shipped order, email and product; only one review per purchase.");}finally{btn.disabled=false;}}
+    async function moderateReviews(){if(!sellerUnlocked)return;const {data,error}=await sb.from("store_reviews").select("*").order("created_at",{ascending:false});if(!sellerUnlocked)return;if(error)return showToast("Reviews could not load");document.getElementById("seller-reviews").innerHTML=data.map(r=>'<p>'+escapeHtml(r.display_name)+' · '+r.rating+'/5 · '+escapeHtml(r.review)+' <button class="btn btn-soft" data-id="'+r.id+'" data-approved="'+(!r.approved)+'" onclick="setReviewApproval(this.dataset.id,this.dataset.approved===\'true\')">'+(r.approved?"Hide":"Approve")+'</button></p>').join("")||"No reviews yet";}
+    async function setReviewApproval(id,approved){if(!sellerUnlocked)return;const {error}=await sb.from("store_reviews").update({approved}).eq("id",id);if(error)return showToast("Review update failed");await moderateReviews();await loadReviews();}
     let wishlist=safeLoad("mv_wishlist",[]),wishlistOnly=false;
     function toggleWish(id){wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];try{localStorage.setItem("mv_wishlist",JSON.stringify(wishlist));}catch(e){}renderProducts();}
     function personalise(id){const p=products.find(x=>x.id===id);if(!p)return;switchView("custom");document.getElementById("custom-details").value="Personalise "+p.name+": ";document.getElementById("custom-category").value=p.category==="clay"?"Clay art":"Crochet";}
@@ -1592,6 +1601,8 @@
               <p style="font-size:.8rem">Made to order · 21 calendar days after payment verification</p>
               <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="toggleWish(this.dataset.id)">${wishlist.includes(p.id)?"♥ Saved":"♡ Wishlist"}</button>
               <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="personalise(this.dataset.id)">Personalise / request quote</button>
+              <details><summary>${reviewSummary(p.id)}</summary>${publicReviews.filter(r=>r.product_id===p.id).map(r=>'<p>'+escapeHtml(r.display_name)+' · '+r.rating+'/5<br>'+escapeHtml(r.review)+'</p>').join("")}</details>
+              <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="openReview(this.dataset.id)">Write a review</button>
               ${actionHtml}
             </div>
           </article>
@@ -1746,7 +1757,8 @@
       const subtotal=getDiscountedTotal(total),pin=document.getElementById("delivery-pin").value.trim(),valid=/^[1-9][0-9]{5}$/.test(pin);
       const finalTotal=subtotal+(valid?shippingFee(pin,subtotal):0);
       document.getElementById("bag-total").textContent="₹"+finalTotal+(valid?"":" + shipping");
-      document.getElementById("pincode-eta").textContent=valid?"Shipping ₹"+shippingFee(pin,subtotal)+" · Production 21 calendar days after payment verification; estimated transit "+(pin.startsWith("560")?"1–3":/^5[6-9]/.test(pin)?"2–5":"4–8")+" days.":"Enter PIN to calculate shipping.";
+      const etaDays=pin.startsWith("560")?[1,3]:/^5[6-9]/.test(pin)?[2,5]:[4,8];const dateAfter=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"});};
+      document.getElementById("pincode-eta").textContent=valid?"Shipping ₹"+shippingFee(pin,subtotal)+" · Production 21 calendar days after payment verification; estimated transit "+(pin.startsWith("560")?"1–3":/^5[6-9]/.test(pin)?"2–5":"4–8")+" days. Estimated arrival if payment is verified today: "+dateAfter(21+etaDays[0])+" – "+dateAfter(21+etaDays[1])+".":"Enter PIN to calculate shipping.";
       const upiLink = document.getElementById("upi-deep-link");
       if (upiLink) {
         upiLink.href = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=Mandiiverse&am=${finalTotal}&cu=INR`;
@@ -1853,8 +1865,8 @@
       try {
         const {data,error}=await sb.rpc("place_store_order_v3",{p_pin:pin,p_email:email,p_phone:phone,p_whatsapp_consent:whatsappConsent,p_id:orderId,p_name:name,p_contact:contact,p_addr:addr+" | PIN "+pin,p_note:note,p_method:newOrder.method,p_ref:newOrder.ref,p_coupon:newOrder.coupon,p_total:finalTotal,p_items:bag.map(i=>({id:i.id,qty:i.qty,variant:selectedVariants[i.id] || ""}))});
         if(error) throw error;
-      } catch(err) { showToast("Order not confirmed. Please contact us before paying again."); console.error(err); return; }
-      finally { submittingOrder=false; }
+      } catch(err) { showToast("Order not confirmed. Please contact us before paying again."); console.error(err); submittingOrder=false; return; }
+      finally { /* release after successful checkout clears the bag */ }
       await syncFromPostgres();
 
       lastOrderSummaryText =
@@ -1868,8 +1880,8 @@
         `Address: ${addr}` +
         (note ? `\nNote: ${note}` : "");
 
-      bag = [];
-      ["cust-email","cust-phone","cust-contact","cust-name","cust-addr","cust-note"].forEach(id=>{document.getElementById(id).value="";});
+      bag = []; submittingOrder=false;
+      ["delivery-pin","cust-email","cust-phone","cust-contact","cust-name","cust-addr","cust-note"].forEach(id=>{document.getElementById(id).value="";});
       document.getElementById("cust-wa").checked=false;
       appliedCoupon = null;
       const cIn = document.getElementById("coupon-input");
@@ -1918,7 +1930,7 @@
       sellerUnlocked=true; closeSellerLogin(); switchView("seller"); await syncFromPostgres(); await loadBusiness();
     }
     async function lockSeller() {
-      sellerUnlocked=false; orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list","bestsellers"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
+      sellerUnlocked=false; orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list","bestsellers","seller-reviews"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
     }
 
     let tapCount = 0;
@@ -2341,5 +2353,5 @@
     updateBagCount();
     syncFromPostgres();
   </script>
-</body>
+<script>window.addEventListener("load",()=>loadReviews());</script></body>
 </html>
