@@ -927,7 +927,7 @@
           <div class="field"><label for="track-email">Checkout email</label><input id="track-email" type="email" required maxlength="254" autocomplete="email" /></div>
           <button class="btn btn-primary" type="submit">Track My Order</button>
         </form>
-        <div id="track-result" aria-live="polite" style="margin-top:18px;white-space:pre-wrap;overflow-wrap:anywhere;"></div>
+        <button type="button" class="btn btn-soft" onclick="resumePayment()">Resume UPI payment</button><div id="track-result" aria-live="polite" style="margin-top:18px;white-space:pre-wrap;overflow-wrap:anywhere;"></div>
       </div>
     </section>
     <section id="view-custom" class="hidden">
@@ -1025,6 +1025,21 @@
         <h3 style="margin-top:0;">Sales Dashboard</h3>
         <div class="stats-grid" id="seller-stats"></div>
         <div id="seller-low-stock"></div>
+        <button class="btn btn-soft" onclick="loadBusiness()">Refresh business dashboard</button>
+        <div id="business-summary"></div>
+        <h3>Expenses</h3>
+        <form onsubmit="addBusinessRecord(event,'store_expenses')">
+        <div class="field"><label>Description</label><input name="description" required maxlength="500"></div>
+        <div class="field"><label>Category</label><select name="category"><option>Materials</option><option>Packaging</option><option>Shipping</option><option>Other</option></select></div>
+        <div class="field"><label>Amount (₹)</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
+        <div class="field"><label>Date</label><input name="expense_date" type="date" required></div>
+        <button class="btn btn-primary">Add expense</button></form><div id="expense-list"></div>
+        <h3>Custom orders</h3>
+        <form onsubmit="addBusinessRecord(event,'store_custom_requests')">
+        <div class="field"><label>Customer</label><input name="customer_name" required maxlength="100"></div>
+        <div class="field"><label>Details</label><textarea name="details" required maxlength="2000"></textarea></div>
+        <div class="field"><label>Quote (₹)</label><input name="quote" type="number" min="0" step="0.01"></div>
+        <button class="btn btn-primary">Add custom enquiry</button></form><div id="custom-list"></div>
       </div>
 
       <!-- Orders -->
@@ -1733,6 +1748,29 @@
     }
 
     let pendingPayment=null;
+    async function resumePayment(){
+      const id=document.getElementById("track-id").value.trim(),email=document.getElementById("track-email").value.trim(),out=document.getElementById("track-result");
+      try{const {data,error}=await sb.rpc("resume_store_payment",{p_id:id,p_email:email});if(error)throw error;const o=data?.[0];if(!o){out.textContent="No pending UPI order found.";return;}
+      pendingPayment={id:o.order_id,email,total:o.total};
+      lastOrderSummaryText="Order: "+o.order_id+"\nAmount: ₹"+o.total;
+      document.getElementById("confirm-summary-box").textContent=lastOrderSummaryText;
+      document.getElementById("order-pay-link").href="upi://pay?pa="+encodeURIComponent(UPI_ID)+"&pn=Mandiiverse&am="+o.total+"&cu=INR&tn="+encodeURIComponent(o.order_id);
+      document.getElementById("payment-utr").value="";
+      document.getElementById("payment-result").textContent=o.reference_submitted?"Reference already submitted. Do not pay again.":o.rejected?"Reference rejected. Check your bank history before resubmitting.":"If already paid, submit your reference without paying again.";
+      document.getElementById("confirm-text").textContent="Resume order payment — never pay twice.";
+      document.getElementById("confirm-overlay").classList.remove("hidden");
+      }catch(err){out.textContent="Unable to resume payment. Try again.";}
+    }
+    async function rejectPayment(id){
+      if(!sellerUnlocked||!confirm("Reject this reference only after checking your bank history?"))return;
+      const {error}=await sb.rpc("reject_store_payment",{p_id:id});if(error)return showToast(error.message);await syncFromPostgres();showToast("Reference rejected");
+    }
+    function printReceipt(id){
+      const o=orders.find(x=>x.id===id);if(!sellerUnlocked||!o||!["Paid","Packed","Shipped"].includes(o.status))return;
+      const w=window.open("","_blank");if(!w)return showToast("Allow popups to print receipt");
+      const d=w.document;d.title="Mandiiverse payment receipt";const h=d.createElement("h1");h.textContent="Mandiiverse · Payment Receipt";d.body.append(h);
+      const p=d.createElement("pre");p.style.whiteSpace="pre-wrap";p.style.font="16px sans-serif";p.textContent=["Order: "+o.id,"Customer: "+o.name,"Date: "+o.time,"Items: "+o.items,"Total paid: INR "+o.total,"Payment: UPI","Reference: "+o.ref,"Thank you for supporting handmade art!","Payment receipt — not a GST tax invoice."].join("\n\n");d.body.append(p);w.print();
+    }
     async function submitPaymentReference(e){
       e.preventDefault(); if(!pendingPayment)return;
       const btn=e.currentTarget.querySelector("button");btn.disabled=true;
@@ -1859,10 +1897,10 @@
       if (!sb) return showToast("Database unavailable");
       const {data,error} = await sb.auth.signInWithPassword({email:document.getElementById("seller-email").value.trim(),password:document.getElementById("seller-pass").value});
       if(error || data.user?.id !== SELLER_UID) { await sb.auth.signOut(); return showToast("Seller login failed"); }
-      sellerUnlocked=true; closeSellerLogin(); switchView("seller"); await syncFromPostgres();
+      sellerUnlocked=true; closeSellerLogin(); switchView("seller"); await syncFromPostgres(); await loadBusiness();
     }
     async function lockSeller() {
-      sellerUnlocked=false; orders=[]; if(sb) await sb.auth.signOut(); switchView("shop");
+      sellerUnlocked=false; orders=[]; ["business-summary","expense-list","custom-list"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
     }
 
     let tapCount = 0;
@@ -1890,6 +1928,26 @@
     }
 
     /* Seller Controls */
+    async function addBusinessRecord(e,table){
+      e.preventDefault();if(!sellerUnlocked)return;const btn=e.currentTarget.querySelector("button");btn.disabled=true;
+      const row=Object.fromEntries(new FormData(e.currentTarget));if(row.quote==="")row.quote=null;
+      try{const {error}=await sb.from(table).insert(row);if(error)throw error;e.target.reset();await loadBusiness();}catch(err){showToast(err.message);}finally{btn.disabled=false;}
+    }
+    async function changeCustomStatus(id,status){
+      if(!sellerUnlocked)return;const {error}=await sb.from("store_custom_requests").update({status}).eq("id",id);if(error)showToast(error.message);await loadBusiness();
+    }
+    async function loadBusiness(){
+      if(!sellerUnlocked)return;
+      const [a,b]=await Promise.all([sb.from("store_expenses").select("*").order("expense_date",{ascending:false}),sb.from("store_custom_requests").select("*").order("created_at",{ascending:false})]);
+      if(!sellerUnlocked)return;
+      if(a.error||b.error)return showToast("Business records could not load");
+      const paid=orders.filter(o=>["Paid","Packed","Shipped"].includes(o.status)),rev=paid.reduce((n,o)=>n+Number(o.total),0),expenses=a.data.reduce((n,o)=>n+Number(o.amount),0);
+      const months={};for(const o of paid){const m=(o.paid_at||o.created_at||"").slice(0,7);if(m)(months[m]??={r:0,e:0}).r+=Number(o.total);}
+      for(const o of a.data){const m=o.expense_date.slice(0,7);(months[m]??={r:0,e:0}).e+=Number(o.amount);}
+      document.getElementById("business-summary").innerHTML="<p>Recorded revenue: ₹"+rev.toFixed(2)+" · Expenses: ₹"+expenses.toFixed(2)+" · Net recorded earnings: ₹"+(rev-expenses).toFixed(2)+"</p><p>Monthly receipts / expenses (legacy sales use order date)</p>"+Object.keys(months).sort().reverse().map(m=>"<p>"+escapeHtml(m)+": ₹"+months[m].r.toFixed(2)+" / ₹"+months[m].e.toFixed(2)+"</p>").join("");
+      document.getElementById("expense-list").innerHTML=a.data.map(o=>"<p>"+escapeHtml(o.expense_date)+" · "+escapeHtml(o.category)+" · "+escapeHtml(o.description)+" — ₹"+Number(o.amount).toFixed(2)+"</p>").join("");
+      document.getElementById("custom-list").innerHTML=b.data.map(o=>'<div><p>'+escapeHtml(o.customer_name)+' · '+escapeHtml(o.details)+' · Quote: '+(o.quote===null?"Not set":"₹"+Number(o.quote).toFixed(2))+'</p><select data-id="'+escapeHtml(o.id)+'" onchange="changeCustomStatus(this.dataset.id,this.value)">'+["Enquiry","Quoted","Accepted","Making","Completed","Cancelled"].map(v=>'<option '+(v===o.status?"selected":"")+'>'+v+'</option>').join("")+'</select></div>').join("");
+    }
     function renderSeller() {
       applyPortrait();
       const inv = document.getElementById("seller-inventory");
@@ -1988,6 +2046,9 @@
             <span style="font-size:0.82rem;color:var(--muted);">Buyer: ${escapeHtml(o.name)} (${escapeHtml(o.contact || "no contact")}) | Ref: ${escapeHtml(o.ref)} | ${escapeHtml(o.addr)}${o.note ? " | Note: " + escapeHtml(o.note) : ""}</span>
             <div style="font-size:0.82rem;">Email: ${escapeHtml(o.email || "Not provided")} · Mobile: ${escapeHtml(o.phone || "Not provided")}</div>
             ${o.whatsapp_consent && o.phone ? `<button type="button" class="btn" data-order="${escapeHtml(o.id)}" onclick="sendOrderWhatsApp(this.dataset.order)">Send WhatsApp Update</button>` : ""}
+            ${currStatus==="Pending Payment" && o.payment_reference ? `<button class="btn btn-soft" data-order="${escapeHtml(o.id)}" onclick="rejectPayment(this.dataset.order)">Reject UTR</button>` : ""}
+            ${["Paid","Packed","Shipped"].includes(currStatus) ? `<button class="btn btn-soft" data-order="${escapeHtml(o.id)}" onclick="printReceipt(this.dataset.order)">Print / Save PDF Receipt</button>` : ""}
+            ${currStatus==="Pending Payment" && Date.now()-Date.parse(o.created_at)>86400000 ? "<p>Pending over 24 hours — review bank history before cancellation.</p>" : ""}
             <div class="order-meta-bar">
               <select onchange="updateOrderStatus('${escapeHtml(o.id)}', this.value)">
                 ${statuses.map(s => `<option value="${s}" ${currStatus === s ? "selected" : ""}>${s}</option>`).join("")}
