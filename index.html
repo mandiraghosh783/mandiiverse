@@ -923,7 +923,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
           <div>
             <h2 style="margin:0;">Seller Studio</h2>
-            <p style="margin:4px 0 0;font-size:0.88rem;color:var(--muted);">Update live stock, product images, and About Us portrait. Changes apply to this browser's local storage.</p>
+            <p style="margin:4px 0 0;font-size:0.88rem;color:var(--muted);">Update live stock, product images, and About Us portrait. Changes sync to the shared database.</p>
           </div>
           <div style="display:flex;gap:8px;">
             <button class="btn btn-soft" onclick="switchView('shop')">View Storefront</button>
@@ -1135,8 +1135,8 @@
       </div>
       <form onsubmit="submitSellerLogin(event)">
         <div class="field">
-          <label for="seller-pass">Passcode</label>
-          <input id="seller-pass" type="password" required autocomplete="off" />
+          <label for="seller-email">Email</label><input id="seller-email" type="email" required autocomplete="username" /><label for="seller-pass">Password</label>
+          <input id="seller-pass" type="password" required autocomplete="current-password" />
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Continue</button>
       </form>
@@ -1146,7 +1146,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const SELLER_CODE = "mandii2026";
+    const SELLER_UID = "3c446e2f-e429-4e1a-97da-9543b0142bd9";
     const UPI_ID = "8828256857@ybl";
 
     const FALLBACK_IMG = {
@@ -1225,7 +1225,7 @@
           renderProducts();
           if (sellerUnlocked) renderSeller();
         }
-        const { data: orderRows, error: ordErr } = await sb
+        if (sellerUnlocked) { const { data: orderRows, error: ordErr } = await sb
           .from("orders")
           .select("*")
           .order("created_at", { ascending: false });
@@ -1238,6 +1238,7 @@
           }));
           saveState();
           if (sellerUnlocked) renderSeller();
+        }
         }
         const { data: settingRow, error: setErr } = await sb
           .from("site_settings")
@@ -1266,7 +1267,7 @@
 
     let products = safeLoad("mv_products_v2", DEFAULT_PRODUCTS);
     let bag = safeLoad("mv_bag_v2", []);
-    let orders = safeLoad("mv_orders_v2", []);
+    let orders = []; try { localStorage.removeItem("mv_orders_v2"); } catch (_) {}
     let savedPortrait = "me.jpg";
     try {
       savedPortrait = localStorage.getItem("mv_portrait_v2") || "me.jpg";
@@ -1341,7 +1342,7 @@
       try {
         localStorage.setItem("mv_products_v2", JSON.stringify(products));
         localStorage.setItem("mv_bag_v2", JSON.stringify(bag));
-        localStorage.setItem("mv_orders_v2", JSON.stringify(orders));
+        
         localStorage.setItem("mv_portrait_v2", savedPortrait);
       } catch (_e) {}
     }
@@ -1705,7 +1706,9 @@
       copyTextSafe(lastOrderSummaryText, "Order summary copied! Paste in @mandiiverse DM");
     }
 
+    let submittingOrder = false;
     async function placeOrder() {
+      if(submittingOrder || !sb || !bag.length) return showToast("Checkout unavailable or bag empty.");
       const name = document.getElementById("cust-name").value.trim();
       const contact = document.getElementById("cust-contact").value.trim();
       const addr = document.getElementById("cust-addr").value.trim();
@@ -1728,12 +1731,12 @@
         }
         const variants = p.variants || [];
         const chosen = selectedVariants[p.id] && variants.includes(selectedVariants[p.id]) ? selectedVariants[p.id] : (variants[0] || "");
-        p.stock -= item.qty;
+
         total += p.price * item.qty;
         summaryItems.push(`${p.name}${chosen ? " [Color: " + chosen + "]" : ""} × ${item.qty}`);
       }
 
-      const orderId = "MV-" + Date.now().toString().slice(-6);
+      const orderId = "MV-" + crypto.randomUUID();
       const finalTotal = getDiscountedTotal(total);
       const newOrder = {
         id: orderId,
@@ -1750,37 +1753,13 @@
         coupon: appliedCoupon || "",
         time: new Date().toLocaleString()
       };
-      orders.unshift(newOrder);
-
-      if (sb) {
-        try {
-          const { error: ordErr } = await sb.from("orders").insert({
-            id: newOrder.id,
-            name: newOrder.name,
-            contact: newOrder.contact,
-            addr: newOrder.addr,
-            note: newOrder.note,
-            method: newOrder.method,
-            ref: newOrder.ref,
-            total: newOrder.total,
-            items: newOrder.items,
-            status: newOrder.status,
-            tracking: newOrder.tracking,
-            coupon: newOrder.coupon
-          });
-          if (ordErr) console.error("Order insert error:", ordErr.message);
-
-          for (const item of bag) {
-            const p = products.find(prod => prod.id === item.id);
-            if (p) {
-              const { error: stkErr } = await sb.from("products").update({ stock: p.stock }).eq("id", p.id);
-              if (stkErr) console.error("Stock update error:", stkErr.message);
-            }
-          }
-        } catch (err) {
-          console.error("Supabase order sync failed:", err);
-        }
-      }
+      submittingOrder=true;
+      try {
+        const {data,error}=await sb.rpc("place_store_order",{p_id:orderId,p_name:name,p_contact:contact,p_addr:addr,p_note:note,p_method:newOrder.method,p_ref:newOrder.ref,p_coupon:newOrder.coupon,p_total:finalTotal,p_items:bag.map(i=>({id:i.id,qty:i.qty,variant:selectedVariants[i.id] || ""}))});
+        if(error) throw error;
+      } catch(err) { showToast("Order not confirmed. Please contact us before paying again."); console.error(err); return; }
+      finally { submittingOrder=false; }
+      await syncFromPostgres();
 
       lastOrderSummaryText =
         `Mandiiverse Order ${orderId}\n` +
@@ -1830,22 +1809,15 @@
       document.getElementById("seller-login-overlay").classList.add("hidden");
     }
 
-    function submitSellerLogin(e) {
+    async function submitSellerLogin(e) {
       e.preventDefault();
-      if (document.getElementById("seller-pass").value === SELLER_CODE) {
-        sellerUnlocked = true;
-        closeSellerLogin();
-        switchView("seller");
-        showToast("Seller Studio unlocked");
-      } else {
-        showToast("Incorrect passcode");
-      }
+      if (!sb) return showToast("Database unavailable");
+      const {data,error} = await sb.auth.signInWithPassword({email:document.getElementById("seller-email").value.trim(),password:document.getElementById("seller-pass").value});
+      if(error || data.user?.id !== SELLER_UID) { await sb.auth.signOut(); return showToast("Seller login failed"); }
+      sellerUnlocked=true; closeSellerLogin(); switchView("seller"); await syncFromPostgres();
     }
-
-    function lockSeller() {
-      sellerUnlocked = false;
-      switchView("shop");
-      showToast("Seller Studio locked");
+    async function lockSeller() {
+      sellerUnlocked=false; orders=[]; if(sb) await sb.auth.signOut(); switchView("shop");
     }
 
     let tapCount = 0;
