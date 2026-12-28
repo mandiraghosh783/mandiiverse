@@ -1026,7 +1026,7 @@
       <div class="panel" style="margin-bottom:20px;">
         <h3 style="margin-top:0;">Sales Dashboard</h3>
         <div class="stats-grid" id="seller-stats"></div>
-        <div id="seller-low-stock"></div><h3>Review moderation</h3><button class="btn btn-soft" onclick="moderateReviews()">Load reviews</button><div id="seller-reviews"></div><h3>Bestsellers by units sold</h3><div id="bestsellers"></div>
+        <div id="seller-low-stock"></div><h3>Unpaid reservations older than 24 hours</h3><p>Check your bank statement before cancelling any order. Cancellation restores stock.</p><button class="btn btn-soft" onclick="loadStaleOrders()">Review unpaid reservations</button><div id="stale-orders"></div><h3>Review moderation</h3><button class="btn btn-soft" onclick="moderateReviews()">Load reviews</button><div id="seller-reviews"></div><h3>Bestsellers by units sold</h3><div id="bestsellers"></div>
         <button class="btn btn-soft" onclick="loadBusiness()">Refresh business dashboard</button>
         <div id="business-summary"></div><div id="monthly-bars"></div><h3>Notification delivery review</h3><button class="btn btn-soft" onclick="loadNotifications()">Load notification attempts</button><div id="notification-list"></div>
         <h3>Expenses</h3>
@@ -1524,6 +1524,7 @@
     function reviewSummary(id){const rows=publicReviews.filter(x=>x.product_id===id);return rows.length?((rows.reduce((n,x)=>n+x.rating,0)/rows.length).toFixed(1)+" / 5 · "+rows.length+" reviews"):"No published reviews yet";}
     function openReview(id){switchView("track");document.getElementById("review-product").value=id;document.getElementById("review-form").scrollIntoView({block:"start"});}
     async function submitReview(e){e.preventDefault();const f=e.currentTarget,btn=f.querySelector("button");btn.disabled=true;try{const {error}=await sb.rpc("submit_store_review",{p_order:document.getElementById("track-id").value.trim(),p_email:document.getElementById("track-email").value.trim(),p_product:f.elements.product.value,p_name:f.elements.display.value,p_rating:Number(f.elements.rating.value),p_review:f.elements.review.value});if(error)throw error;f.reset();showToast("Review submitted for moderation");}catch(err){showToast("Review not saved. Check shipped order, email and product; only one review per purchase.");}finally{btn.disabled=false;}}
+    async function loadStaleOrders(){if(!sellerUnlocked)return;const {data,error}=await sb.rpc("list_stale_store_orders");if(!sellerUnlocked)return;if(error)return showToast("Reservation review could not load");document.getElementById("stale-orders").innerHTML=(data||[]).map(o=>'<p>'+escapeHtml(o.order_id)+' · ₹'+Number(o.total)+' · '+escapeHtml(new Date(o.created_at).toLocaleString())+' · '+(o.reference_submitted?"UTR submitted — verify bank":"No UTR submitted — check bank before cancellation")+'</p>').join("")||"No unpaid reservations older than 24 hours.";}
     async function moderateReviews(){if(!sellerUnlocked)return;const {data,error}=await sb.from("store_reviews").select("*").order("created_at",{ascending:false});if(!sellerUnlocked)return;if(error)return showToast("Reviews could not load");document.getElementById("seller-reviews").innerHTML=data.map(r=>'<p>'+escapeHtml(r.display_name)+' · '+r.rating+'/5 · '+escapeHtml(r.review)+' <button class="btn btn-soft" data-id="'+r.id+'" data-approved="'+(!r.approved)+'" onclick="setReviewApproval(this.dataset.id,this.dataset.approved===\'true\')">'+(r.approved?"Hide":"Approve")+'</button></p>').join("")||"No reviews yet";}
     async function setReviewApproval(id,approved){if(!sellerUnlocked)return;const {error}=await sb.from("store_reviews").update({approved}).eq("id",id);if(error)return showToast("Review update failed");await moderateReviews();await loadReviews();}
     let wishlist=safeLoad("mv_wishlist",[]),wishlistOnly=false;
@@ -1930,7 +1931,7 @@
       sellerUnlocked=true; closeSellerLogin(); switchView("seller"); await syncFromPostgres(); await loadBusiness();
     }
     async function lockSeller() {
-      sellerUnlocked=false; orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list","bestsellers","seller-reviews"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
+      sellerUnlocked=false; orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list","bestsellers","seller-reviews","stale-orders"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
     }
 
     let tapCount = 0;
