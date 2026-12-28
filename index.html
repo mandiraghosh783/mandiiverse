@@ -834,7 +834,7 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
 #view-seller .seller-grid{gap:20px}#view-seller .seller-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:20px;align-items:start;border-radius:20px;background:#fff9fc}#view-seller .seller-row>.seller-thumb{grid-column:1/-1;width:88px;height:88px}#view-seller .seller-row>div:nth-child(2){grid-column:1/-1;display:grid;gap:12px;min-width:0}#view-seller .seller-row>div:nth-child(2)>strong{font-size:1.1rem;color:#85446e}#view-seller .seller-row>button:last-child{grid-column:1/-1;justify-self:end}#view-seller .seller-row .variant-chip{display:inline-flex;align-items:center;padding:10px 14px;border-radius:12px;background:#f3d6e7;color:#75405f;font-weight:650}#view-seller .seller-row label{display:block;margin-bottom:6px}#view-seller .stats-grid{gap:16px}#view-seller .stat-card{padding:18px}#view-seller .stat-val{overflow-wrap:anywhere}#view-seller .mv-order-card{padding:18px;border:1px solid #efd8e6;border-radius:18px;background:#fff9fc;margin:12px 0;overflow-wrap:anywhere}#view-seller .mv-order-card>div{margin-top:10px!important}#view-seller .mv-order-card>.btn{margin:10px 6px 0 0}#view-seller .order-meta-bar{gap:12px;margin-top:16px}#view-seller .order-meta-bar>*{flex:1 1 150px}#view-seller #order-search{width:auto;flex:1 1 190px}#view-seller :is(#expense-list,#custom-list,#notification-list,#stale-orders,#business-summary,#bestsellers,#monthly-bars):not(:empty){margin:16px 0;overflow-wrap:anywhere}
 @media(min-width:900px){#view-seller .seller-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){#view-seller{gap:18px}#view-seller>.panel{padding:16px}#mv-reel-editor,.mv-seller-form{grid-template-columns:minmax(0,1fr)}#view-seller .seller-row{padding:14px;gap:12px}#view-seller .mv-editor{padding:14px}#view-seller .mv-studio-header>div>div:last-child{flex-wrap:wrap}#view-seller .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mv-seller-form>button{width:100%}}
-</style></head>
+</style><style>#view-seller .mv-studio-layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:22px;align-items:start}.mv-studio-nav{display:grid;gap:6px;background:#fff7fc;border:1px solid #efd1e2;border-radius:20px;padding:12px}.mv-studio-nav button{font:inherit;font-weight:600;text-align:left;border:0;border-radius:12px;padding:12px 14px;background:transparent;color:#75405f;cursor:pointer}.mv-studio-nav button[aria-selected=true]{background:#edcde2;color:#703758}.mv-studio-nav button:focus-visible{outline:2px solid #94517e}.mv-studio-main,.mv-studio-tab{min-width:0}.mv-studio-tab{display:grid;gap:20px}.mv-studio-tab>.panel{margin:0!important;padding:clamp(16px,3vw,26px);min-width:0}.mv-studio-intro h2{margin:0 0 5px}.mv-studio-intro p{margin:0;color:var(--muted)}#view-seller .mv-studio-tab .seller-grid{grid-template-columns:minmax(0,1fr)}@media(max-width:760px){#view-seller .mv-studio-layout{grid-template-columns:minmax(0,1fr);gap:16px}.mv-studio-nav{display:flex;overflow-x:auto;gap:6px}.mv-studio-nav button{white-space:nowrap;flex:none}}</style></head>
 <body>
 
   <header><div class="mv-ribbon">୨୧ &nbsp; Handmade happiness · Free shipping from ₹1,499 &nbsp; ୨୧</div>
@@ -988,23 +988,10 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
         </div>
       </div>
 
-      <div class="panel"><h2>Instagram love notes</h2><p>Upload screenshots only with permission. Crop or redact private names, handles, profile pictures and unrelated messages first.</p><form class="mv-editor" onsubmit="mvAddReviewPhoto(event)"><label>Review screenshot<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label><label>Caption or accessible summary<textarea name="caption" maxlength="300" required></textarea></label><label><input type="checkbox" required style="width:auto"> I have permission to publish this screenshot and have removed private information.</label><button class="btn btn-primary" type="submit">Publish love note ♡</button></form><div id="mv-review-photo-editor"></div></div><div class="panel"><h2>Little Studio Diaries, reel manager</h2><p>Upload original videos or add Instagram links, captions and associated products. Use the arrows to rearrange the gallery.</p><div id="mv-reel-editor"></div><button class="btn btn-soft" onclick="mvAddReel()">Add reel</button> <button class="btn btn-primary" onclick="mvSaveReels()">Publish reel gallery</button></div>
-      <!-- Maker Portrait Control (Seller Only) -->
-      <div class="panel" style="margin-bottom:20px;">
-        <h3 style="margin-top:0;">About Us Portrait</h3>
-        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
-          <img id="seller-portrait-preview" src="me.jpg" alt="Portrait preview" style="width:72px;height:72px;border-radius:14px;object-fit:cover;border:1px solid var(--line);" onerror="this.onerror=null;this.src=FALLBACK_IMG.about;" />
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-            <label class="btn btn-soft" style="cursor:pointer;">
-              Upload New Portrait
-              <input type="file" accept="image/*" class="hidden" onchange="handlePortraitUpload(event)" />
-            </label>
-            <button class="btn btn-danger" onclick="resetPortrait()">Reset to me.jpg</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Add Product -->
+      <div class="mv-studio-layout"><nav class="mv-studio-nav" role="tablist" aria-label="Seller Studio sections"><button type="button" id="studio-tab-overview" role="tab" aria-controls="studio-overview" aria-selected="true" tabindex="0" onclick="mvStudioTab('overview')">Overview</button><button type="button" id="studio-tab-products" role="tab" aria-controls="studio-products" aria-selected="false" tabindex="-1" onclick="mvStudioTab('products')">Products</button><button type="button" id="studio-tab-orders" role="tab" aria-controls="studio-orders" aria-selected="false" tabindex="-1" onclick="mvStudioTab('orders')">Orders</button><button type="button" id="studio-tab-custom" role="tab" aria-controls="studio-custom" aria-selected="false" tabindex="-1" onclick="mvStudioTab('custom')">Custom Orders</button><button type="button" id="studio-tab-finances" role="tab" aria-controls="studio-finances" aria-selected="false" tabindex="-1" onclick="mvStudioTab('finances')">Finances</button><button type="button" id="studio-tab-reviews" role="tab" aria-controls="studio-reviews" aria-selected="false" tabindex="-1" onclick="mvStudioTab('reviews')">Reviews</button><button type="button" id="studio-tab-content" role="tab" aria-controls="studio-content" aria-selected="false" tabindex="-1" onclick="mvStudioTab('content')">Content</button><button type="button" id="studio-tab-settings" role="tab" aria-controls="studio-settings" aria-selected="false" tabindex="-1" onclick="mvStudioTab('settings')">Settings</button></nav><div class="mv-studio-main"><div id="studio-overview" role="tabpanel" aria-labelledby="studio-tab-overview" class="mv-studio-tab"><div class="mv-studio-intro"><h2>Overview</h2><p>Your business at a glance</p></div><div class="panel"><h3>Sales &amp; stock</h3><div class="stats-grid" id="seller-stats"></div>
+        <div id="seller-low-stock"></div><h3>Most loved products (units sold)</h3><div id="bestsellers"></div>
+        <button class="btn btn-soft" onclick="loadBusiness()">Refresh business dashboard</button>
+        <div id="business-summary"></div><div id="monthly-bars"></div></div></div><div id="studio-products" role="tabpanel" aria-labelledby="studio-tab-products" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Products</h2><p>Add items and manage your inventory</p></div><!-- Add Product -->
       <div class="panel" style="margin-bottom:20px;">
         <h3 style="margin-top:0;">Add New Item</h3>
         <form onsubmit="addProduct(event)" class="mv-seller-form">
@@ -1049,29 +1036,7 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
         <div class="seller-grid" id="seller-inventory"></div>
       </div>
 
-      <!-- Sales Dashboard & Low-Stock Alerts -->
-      <div class="panel" style="margin-bottom:20px;">
-        <h3 style="margin-top:0;">Sales Dashboard</h3>
-        <div class="stats-grid" id="seller-stats"></div>
-        <div id="seller-low-stock"></div><h3>Unpaid reservations older than 24 hours</h3><p>Check your bank statement before cancelling any order. Cancellation restores stock.</p><button class="btn btn-soft" onclick="loadStaleOrders()">Review unpaid reservations</button><div id="stale-orders"></div><h3>Review moderation</h3><button class="btn btn-soft" onclick="moderateReviews()">Load reviews</button><div id="seller-reviews"></div><h3>Bestsellers by units sold</h3><div id="bestsellers"></div>
-        <button class="btn btn-soft" onclick="loadBusiness()">Refresh business dashboard</button>
-        <div id="business-summary"></div><div id="monthly-bars"></div><h3>Notification delivery review</h3><button class="btn btn-soft" onclick="loadNotifications()">Load notification attempts</button><div id="notification-list"></div>
-        <h3>Expenses</h3>
-        <form class="mv-seller-form" onsubmit="addBusinessRecord(event,'store_expenses')">
-        <div class="field"><label>Description</label><input name="description" required maxlength="500"></div>
-        <div class="field"><label>Category</label><select name="category"><option>Materials</option><option>Packaging</option><option>Shipping</option><option>Other</option></select></div>
-        <div class="field"><label>Amount (₹)</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
-        <div class="field"><label>Date</label><input name="expense_date" type="date" required></div>
-        <button class="btn btn-primary">Add expense</button></form><div id="expense-list"></div>
-        <h3>Custom orders</h3>
-        <form class="mv-seller-form" onsubmit="addBusinessRecord(event,'store_custom_requests')">
-        <div class="field"><label>Customer</label><input name="customer_name" required maxlength="100"></div>
-        <div class="field"><label>Details</label><textarea name="details" required maxlength="2000"></textarea></div>
-        <div class="field"><label>Quote (₹)</label><input name="quote" type="number" min="0" step="0.01"></div>
-        <button class="btn btn-primary">Add custom enquiry</button></form><div id="custom-list"></div>
-      </div>
-
-      <!-- Orders -->
+      </div><div id="studio-orders" role="tabpanel" aria-labelledby="studio-tab-orders" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Orders</h2><p>Manage payments, shipping and customer orders</p></div><div class="panel"><h3>Pending payments older than 24 hours</h3><p>Check your bank statement before cancelling any order. Cancellation restores stock.</p><button class="btn btn-soft" onclick="loadStaleOrders()">Check pending payments</button><div id="stale-orders"></div></div><!-- Orders -->
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
           <h3 style="margin:0;">Recent Orders</h3>
@@ -1082,7 +1047,37 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
         </div>
         <div id="seller-orders" style="color:var(--muted);font-size:0.92rem;"></div>
       </div>
-    </section>
+    </div><div id="studio-custom" role="tabpanel" aria-labelledby="studio-tab-custom" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Custom Orders</h2><p>Record requests from Instagram, WhatsApp or direct customers</p></div><div class="panel"><h3>Custom orders</h3>
+        <form class="mv-seller-form" onsubmit="addBusinessRecord(event,'store_custom_requests')">
+        <div class="field"><label>Customer</label><input name="customer_name" required maxlength="100"></div>
+        <div class="field"><label>Details</label><textarea name="details" required maxlength="2000"></textarea></div>
+        <div class="field"><label>Quote (₹)</label><input name="quote" type="number" min="0" step="0.01"></div>
+        <button class="btn btn-primary">Add custom request</button></form><div id="custom-list"></div>
+      </div></div><div id="studio-finances" role="tabpanel" aria-labelledby="studio-tab-finances" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Finances</h2><p>Keep track of your business spending</p></div><div class="panel"><h3>Expenses</h3>
+        <form class="mv-seller-form" onsubmit="addBusinessRecord(event,'store_expenses')">
+        <div class="field"><label>Description</label><input name="description" required maxlength="500"></div>
+        <div class="field"><label>Category</label><select name="category"><option>Materials</option><option>Packaging</option><option>Shipping</option><option>Other</option></select></div>
+        <div class="field"><label>Amount (₹)</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
+        <div class="field"><label>Date</label><input name="expense_date" type="date" required></div>
+        <button class="btn btn-primary">Add expense</button></form><div id="expense-list"></div>
+        </div></div><div id="studio-reviews" role="tabpanel" aria-labelledby="studio-tab-reviews" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Reviews</h2><p>Manage customer love notes</p></div><div class="panel"><h3>Manage customer reviews</h3><button class="btn btn-soft" onclick="moderateReviews()">Load reviews</button><div id="seller-reviews"></div></div><div class="panel"><h2>Instagram love notes</h2><p>Upload screenshots only with permission. Crop or redact private names, handles, profile pictures and unrelated messages first.</p><form class="mv-editor" onsubmit="mvAddReviewPhoto(event)"><label>Review screenshot<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label><label>Caption or accessible summary<textarea name="caption" maxlength="300" required></textarea></label><label><input type="checkbox" required style="width:auto"> I have permission to publish this screenshot and have removed private information.</label><button class="btn btn-primary" type="submit">Publish love note ♡</button></form><div id="mv-review-photo-editor"></div></div></div><div id="studio-content" role="tabpanel" aria-labelledby="studio-tab-content" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Content</h2><p>Manage your storefront photos and videos</p></div><!-- Maker Portrait Control (Seller Only) -->
+      <div class="panel" style="margin-bottom:20px;">
+        <h3 style="margin-top:0;">About Us Portrait</h3>
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+          <img id="seller-portrait-preview" src="me.jpg" alt="Portrait preview" style="width:72px;height:72px;border-radius:14px;object-fit:cover;border:1px solid var(--line);" onerror="this.onerror=null;this.src=FALLBACK_IMG.about;" />
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <label class="btn btn-soft" style="cursor:pointer;">
+              Upload New Portrait
+              <input type="file" accept="image/*" class="hidden" onchange="handlePortraitUpload(event)" />
+            </label>
+            <button class="btn btn-danger" onclick="resetPortrait()">Reset to me.jpg</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel"><h2>Little Studio Diaries, reel manager</h2><p>Upload original videos or add Instagram links, captions and associated products. Use the arrows to rearrange the gallery.</p><div id="mv-reel-editor"></div><button class="btn btn-soft" onclick="mvAddReel()">Add reel</button> <button class="btn btn-primary" onclick="mvSaveReels()">Publish reel gallery</button></div>
+      </div><div id="studio-settings" role="tabpanel" aria-labelledby="studio-tab-settings" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Settings</h2><p>Check automatic email attempts</p></div><div class="panel"><h3>Email history</h3><button class="btn btn-soft" onclick="loadNotifications()">Check email attempts</button><div id="notification-list"></div>
+        <p>Email attempts do not guarantee delivery to the inbox.</p><button class="btn btn-danger" onclick="lockSeller()">Lock Studio</button></div></div></div></div></section>
   </main>
 
   <footer id="site-footer">
@@ -1533,7 +1528,7 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
       document.querySelectorAll(".nav-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.view === view);
       });
-      if (view === "seller") renderSeller();
+      if (view === "seller") {renderSeller();mvStudioTab("overview");}
       if(view==="reviews"){mvRenderLoveNotes();window.scrollTo({top:0,behavior:"auto"});}
     }
 
@@ -2452,5 +2447,5 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
   </script>
 <script>window.addEventListener("load",()=>loadReviews());
 window.addEventListener("load",()=>{if(location.hash==="#review"){openReview();}else if(location.hash==="#track"){switchView("track");document.getElementById("track-id").focus();}});
-</script><aside id="mv-happy-note" aria-label="A little happiness" style="position:fixed;bottom:18px;left:16px;z-index:40;max-width:calc(100vw - 32px)"><div id="mv-happy-card" hidden style="width:min(280px,calc(100vw - 40px));background:#fff8fc;color:#75405f;border:1px solid #edc7dd;border-radius:22px;padding:18px;box-shadow:0 8px 30px #8c426522;margin-bottom:10px"><button type="button" aria-label="Close happiness note" onclick="document.getElementById('mv-happy-card').hidden=true;document.getElementById('mv-happy-button').setAttribute('aria-expanded','false')" style="float:right;border:0;background:transparent;color:#75405f;font-size:20px;cursor:pointer">×</button><strong>💌 A little note for you</strong><p id="mv-happy-message" aria-live="polite" style="line-height:1.6;margin:14px 0"></p><button type="button" onclick="mvHappyNote()" style="border:0;border-radius:20px;background:#f6d9e9;color:#75405f;padding:9px 14px;cursor:pointer">Another little hug ♡</button></div><button id="mv-happy-button" type="button" aria-expanded="false" aria-controls="mv-happy-card" onclick="mvHappyNote()" style="border:1px solid #e9bcd5;border-radius:30px;background:#fff0f8;color:#75405f;padding:12px 16px;font:inherit;font-weight:600;box-shadow:0 4px 16px #8c426522;cursor:pointer">💌 A little happiness</button></aside><script>let mvLastHappy=-1;function mvHappyNote(){const notes=["You don't have to bloom every day to be growing. 🌷","Little steps are still steps. Be proud of yours!","You deserve the same kindness you give others. ♡","May something unexpectedly lovely happen to you today.","Rest is a beautiful part of growing, too.","Your pace is your own, and that's perfectly okay.","The world has room for your little dreams. ✨","You are allowed to celebrate the smallest victories.","A tiny moment of joy is worth making time for.","Sending you a little pocketful of sunshine. ☀️","You don't need a perfect day to find a beautiful moment.","May today be gentle with you. ♡"];let i=Math.floor(Math.random()*notes.length);if(i===mvLastHappy)i=(i+1)%notes.length;mvLastHappy=i;document.getElementById("mv-happy-card").hidden=false;document.getElementById("mv-happy-button").setAttribute("aria-expanded","true");document.getElementById("mv-happy-message").textContent=notes[i]}</script></body>
+</script><aside id="mv-happy-note" aria-label="A little happiness" style="position:fixed;bottom:18px;left:16px;z-index:40;max-width:calc(100vw - 32px)"><div id="mv-happy-card" hidden style="width:min(280px,calc(100vw - 40px));background:#fff8fc;color:#75405f;border:1px solid #edc7dd;border-radius:22px;padding:18px;box-shadow:0 8px 30px #8c426522;margin-bottom:10px"><button type="button" aria-label="Close happiness note" onclick="document.getElementById('mv-happy-card').hidden=true;document.getElementById('mv-happy-button').setAttribute('aria-expanded','false')" style="float:right;border:0;background:transparent;color:#75405f;font-size:20px;cursor:pointer">×</button><strong>💌 A little note for you</strong><p id="mv-happy-message" aria-live="polite" style="line-height:1.6;margin:14px 0"></p><button type="button" onclick="mvHappyNote()" style="border:0;border-radius:20px;background:#f6d9e9;color:#75405f;padding:9px 14px;cursor:pointer">Another little hug ♡</button></div><button id="mv-happy-button" type="button" aria-expanded="false" aria-controls="mv-happy-card" onclick="mvHappyNote()" style="border:1px solid #e9bcd5;border-radius:30px;background:#fff0f8;color:#75405f;padding:12px 16px;font:inherit;font-weight:600;box-shadow:0 4px 16px #8c426522;cursor:pointer">💌 A little happiness</button></aside><script>let mvLastHappy=-1;function mvHappyNote(){const notes=["You don't have to bloom every day to be growing. 🌷","Little steps are still steps. Be proud of yours!","You deserve the same kindness you give others. ♡","May something unexpectedly lovely happen to you today.","Rest is a beautiful part of growing, too.","Your pace is your own, and that's perfectly okay.","The world has room for your little dreams. ✨","You are allowed to celebrate the smallest victories.","A tiny moment of joy is worth making time for.","Sending you a little pocketful of sunshine. ☀️","You don't need a perfect day to find a beautiful moment.","May today be gentle with you. ♡"];let i=Math.floor(Math.random()*notes.length);if(i===mvLastHappy)i=(i+1)%notes.length;mvLastHappy=i;document.getElementById("mv-happy-card").hidden=false;document.getElementById("mv-happy-button").setAttribute("aria-expanded","true");document.getElementById("mv-happy-message").textContent=notes[i]}</script><script>function mvStudioTab(id){const tabs=[...document.querySelectorAll(".mv-studio-nav [role=tab]")];if(!tabs.some(t=>t.id==="studio-tab-"+id))return;tabs.forEach(t=>{const on=t.id==="studio-tab-"+id;t.setAttribute("aria-selected",String(on));t.tabIndex=on?0:-1;document.getElementById(t.getAttribute("aria-controls")).classList.toggle("hidden",!on)});if(!sellerUnlocked)return;if(id==="overview"||id==="finances"||id==="custom")loadBusiness();if(id==="reviews")moderateReviews();if(id==="orders")loadStaleOrders();if(id==="settings")loadNotifications()}document.querySelector(".mv-studio-nav").addEventListener("keydown",e=>{const t=[...e.currentTarget.querySelectorAll("[role=tab]")],i=t.indexOf(document.activeElement);if(i<0)return;let n=e.key==="ArrowRight"||e.key==="ArrowDown"?(i+1)%t.length:e.key==="ArrowLeft"||e.key==="ArrowUp"?(i+t.length-1)%t.length:e.key==="Home"?0:e.key==="End"?t.length-1:-1;if(n<0)return;e.preventDefault();t[n].click();t[n].focus()});</script></body>
 </html>
