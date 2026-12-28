@@ -30,7 +30,7 @@ end $$;
 revoke all on function public.place_store_order_v3(text,text,text,text,text,text,text,text,integer,jsonb,text,text,boolean,text) from public;
 grant execute on function public.place_store_order_v3(text,text,text,text,text,text,text,text,integer,jsonb,text,text,boolean,text) to anon,authenticated;
 
-do $
+do $$
 declare f record;
 begin
 for f in select p.oid::regprocedure as signature from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('place_store_order','place_store_order_v2')
