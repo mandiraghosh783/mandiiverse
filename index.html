@@ -936,6 +936,32 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
 .mv-share-options button:focus-visible,.mv-share-product summary:focus-visible{outline:2px solid #a94c83;outline-offset:3px}
 .card[data-product-id]{scroll-margin-top:150px}
 </style>
+<style>
+#view-seller .mv-order-groups{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+#view-seller .mv-order-groups button{display:flex;align-items:center;gap:7px;padding:10px 13px;border:1px solid #e8c7dc;border-radius:12px;background:#fffafd;color:#75405f;cursor:pointer;font:inherit;font-size:.83rem;font-weight:600}
+#view-seller .mv-order-groups button[aria-pressed="true"]{background:#edcde2;border-color:#d6a7c5;color:#703758}
+#view-seller .mv-order-groups button:focus-visible,#view-seller .mv-add-product summary:focus-visible{outline:2px solid #94517e;outline-offset:3px}
+#view-seller .mv-order-count{font-size:.75rem;border-radius:12px;background:#ffffffb0;padding:3px 7px;min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+#view-seller .mv-order-empty,#view-seller .mv-product-empty{padding:18px;text-align:center;border:1px dashed #efd8e6;border-radius:14px;background:#fff9fc;color:var(--muted)}
+#view-seller .mv-picker-label{display:block;font-weight:600;color:var(--ink);margin:0 0 8px}
+#view-seller #seller-product-select{width:100%;min-width:0;padding:12px 14px;border:1px solid #dfb2ce;border-radius:12px;background:#fff9fc;font:inherit;color:var(--ink);margin:0 0 14px}
+#view-seller .mv-add-product>summary{font:400 1.8rem/1.2 Caveat,"Segoe Print",cursive;color:var(--rose-dark);cursor:pointer}
+#view-seller .mv-add-product[open]>summary{margin-bottom:16px}
+#view-seller .mv-product-editor{min-width:0;display:grid;gap:16px;padding:18px;border:1px solid var(--line);border-radius:14px;background:white}
+#view-seller .mv-product-editor-head{display:flex;gap:14px;align-items:center;min-width:0}
+#view-seller .mv-product-editor-head>div{min-width:0;overflow-wrap:anywhere}
+#view-seller .mv-product-editor-head img{width:68px;height:68px;flex:none;object-fit:cover}
+#view-seller .mv-product-editor-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+#view-seller .mv-product-editor-fields input{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px}
+#view-seller .mv-product-editor-fields label{display:block;font-size:.77rem;color:var(--muted);margin-bottom:5px}
+#view-seller .mv-product-editor .mv-editor{margin:0;min-width:0}
+#view-seller .mv-product-editor details>summary{cursor:pointer;color:#75405f;font-weight:600}
+#view-seller .mv-product-editor details[open]>summary{margin-bottom:10px}
+#view-seller .mv-product-editor .mv-editor input,#view-seller .mv-product-editor .mv-editor textarea{min-width:0;width:100%}
+#view-seller .mv-product-editor .mv-product-delete{justify-self:start}
+#view-seller #mv-stale-panel[hidden]{display:none!important}
+@media(max-width:500px){#view-seller .mv-order-groups{gap:5px}#view-seller .mv-order-groups button{flex:1 1 auto;padding:9px 8px;justify-content:center}#view-seller .mv-product-editor-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#view-seller .mv-product-editor-fields>div:last-child{grid-column:1/-1}}
+</style>
 </head>
 <body>
 
@@ -1099,9 +1125,16 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
       <div class="mv-studio-layout"><nav class="mv-studio-nav" role="tablist" aria-label="Seller Studio sections"><button type="button" id="studio-tab-overview" role="tab" aria-controls="studio-overview" aria-selected="true" tabindex="0" onclick="mvStudioTab('overview')">Overview</button><button type="button" id="studio-tab-products" role="tab" aria-controls="studio-products" aria-selected="false" tabindex="-1" onclick="mvStudioTab('products')">Products</button><button type="button" id="studio-tab-orders" role="tab" aria-controls="studio-orders" aria-selected="false" tabindex="-1" onclick="mvStudioTab('orders')">Orders</button><button type="button" id="studio-tab-custom" role="tab" aria-controls="studio-custom" aria-selected="false" tabindex="-1" onclick="mvStudioTab('custom')">Custom Orders</button><button type="button" id="studio-tab-finances" role="tab" aria-controls="studio-finances" aria-selected="false" tabindex="-1" onclick="mvStudioTab('finances')">Finances</button><button type="button" id="studio-tab-reviews" role="tab" aria-controls="studio-reviews" aria-selected="false" tabindex="-1" onclick="mvStudioTab('reviews')">Reviews</button><button type="button" id="studio-tab-content" role="tab" aria-controls="studio-content" aria-selected="false" tabindex="-1" onclick="mvStudioTab('content')">Content</button><button type="button" id="studio-tab-settings" role="tab" aria-controls="studio-settings" aria-selected="false" tabindex="-1" onclick="mvStudioTab('settings')">Settings</button></nav><div class="mv-studio-main"><div id="studio-overview" role="tabpanel" aria-labelledby="studio-tab-overview" class="mv-studio-tab"><div class="mv-studio-intro"><h2>Overview</h2><p>Your business at a glance</p></div><div class="panel"><h3>Sales &amp; stock</h3><div class="stats-grid" id="seller-stats"></div>
         <div id="seller-low-stock"></div><h3>Most loved products (units sold)</h3><div id="bestsellers"></div>
         <button class="btn btn-soft" onclick="loadBusiness()">Refresh business dashboard</button>
-        <div id="business-summary"></div><div id="monthly-bars"></div></div></div><div id="studio-products" role="tabpanel" aria-labelledby="studio-tab-products" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Products</h2><p>Add items and manage your inventory</p></div><!-- Add Product -->
-      <div class="panel" style="margin-bottom:20px;">
-        <h3 style="margin-top:0;">Add New Item</h3>
+        <div id="business-summary"></div><div id="monthly-bars"></div></div></div><div id="studio-products" role="tabpanel" aria-labelledby="studio-tab-products" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Products</h2><p>Add items and manage your inventory</p></div><!-- Inventory List -->
+      <div class="panel">
+        <h3 style="margin-top:0;">Inventory &amp; Stock</h3>
+        <label class="mv-picker-label" for="seller-product-select">Choose a product to edit <span id="seller-product-count" style="font-weight:400;color:var(--muted)"></span></label>
+        <select id="seller-product-select" onchange="mvSelectSellerProduct(this.value)" aria-controls="seller-inventory"><option value="">Select a product…</option></select>
+        <div class="seller-grid" id="seller-inventory"><div class="mv-product-empty">Choose a product from the dropdown to manage it.</div></div>
+      </div>
+<!-- Add Product -->
+      <details class="panel mv-add-product" id="mv-add-product">
+        <summary>Add New Item</summary>
         <form onsubmit="addProduct(event)" class="mv-seller-form">
           <div class="field" style="margin:0;">
             <label>Name</label>
@@ -1136,22 +1169,22 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
           </div>
           <button type="submit" class="btn btn-primary" style="height:42px;">Add Item</button>
         </form>
-      </div>
+      </details>
 
-      <!-- Inventory List -->
-      <div class="panel" style="margin-bottom:20px;">
-        <h3 style="margin-top:0;">Inventory &amp; Stock</h3>
-        <div class="seller-grid" id="seller-inventory"></div>
-      </div>
-
-      </div><div id="studio-orders" role="tabpanel" aria-labelledby="studio-tab-orders" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Orders</h2><p>Manage payments, shipping and customer orders</p></div><div class="panel"><h3>Pending payments older than 24 hours</h3><p>Check your bank statement before cancelling any order. Cancellation restores stock.</p><button class="btn btn-soft" onclick="loadStaleOrders()">Check pending payments</button><div id="stale-orders"></div></div><!-- Orders -->
+      
+      </div><div id="studio-orders" role="tabpanel" aria-labelledby="studio-tab-orders" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Orders</h2><p>Manage payments, shipping and customer orders</p></div><div class="panel" id="mv-stale-panel"><h3>Pending payments older than 24 hours</h3><p>Check your bank statement before cancelling any order. Cancellation restores stock.</p><button class="btn btn-soft" onclick="loadStaleOrders()">Check pending payments</button><div id="stale-orders"></div></div><!-- Orders -->
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-          <h3 style="margin:0;">Recent Orders</h3>
+          <h3 style="margin:0;">Order History</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <input type="search" id="order-search" class="search-input" style="min-width:190px;padding:7px 12px;font-size:0.84rem;" placeholder="Search name, IG, order ID..." oninput="renderSellerOrders()" />
-            <button type="button" class="btn btn-soft" style="padding:7px 12px;font-size:0.82rem;" onclick="exportOrdersCsv()">Export Orders (CSV)</button>
+            <button type="button" class="btn btn-soft" style="padding:7px 12px;font-size:0.82rem;" onclick="exportOrdersCsv()">Export All Orders (CSV)</button>
           </div>
+        </div>
+        <div class="mv-order-groups" role="group" aria-label="Filter orders by status">
+          <button type="button" data-order-group="active" aria-pressed="true" aria-controls="seller-orders" onclick="mvSelectOrderGroup('active')">Active <span id="mv-order-count-active" class="mv-order-count">0</span></button>
+          <button type="button" data-order-group="completed" aria-pressed="false" aria-controls="seller-orders" onclick="mvSelectOrderGroup('completed')">Completed <span id="mv-order-count-completed" class="mv-order-count">0</span></button>
+          <button type="button" data-order-group="cancelled" aria-pressed="false" aria-controls="seller-orders" onclick="mvSelectOrderGroup('cancelled')">Cancelled <span id="mv-order-count-cancelled" class="mv-order-count">0</span></button>
         </div>
         <div id="seller-orders" style="color:var(--muted);font-size:0.92rem;"></div>
       </div>
@@ -1792,7 +1825,7 @@ document.getElementById("review-product").addEventListener("change",mvReviewPrev
 function mvReviewImages(r){return (Array.isArray(r.photos)?r.photos:[]).filter(x=>typeof x==="string"&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(x)).map(x=>'<img loading="lazy" style="width:100%;max-width:180px;border-radius:12px;object-fit:contain" src="'+escapeHtml(x)+'" alt="Customer review photo">').join("")}
 async function submitReview(e){e.preventDefault();const f=e.currentTarget,btn=f.querySelector("button");btn.disabled=true;try{const {error}=await protectedStoreRequest("review",{p_order:document.getElementById("track-id").value.trim(),p_email:document.getElementById("track-email").value.trim(),p_product:f.elements.product.value,p_name:f.elements.display.value,p_rating:Number(f.elements.rating.value),p_review:f.elements.review.value,p_photos:await mvCompressReviewPhotos(f.elements.photos.files)});if(error)throw error;f.reset();document.getElementById("mv-review-panel").classList.add("hidden");showToast("You’ve made my day! ♡");}catch(err){showToast("Review not saved. Check delivered order, email and product; only one review per purchase.");}finally{btn.disabled=false;}}
     async function loadStaleOrders(){if(!sellerUnlocked)return;const {data,error}=await sb.rpc("list_stale_store_orders");if(!sellerUnlocked)return;if(error)return showToast("Reservation review could not load");document.getElementById("stale-orders").innerHTML=(data||[]).map(o=>'<div class="mv-order-card"><strong>'+escapeHtml(o.order_id)+'</strong><p>₹'+Number(o.total)+' · '+escapeHtml(new Date(o.created_at).toLocaleString())+'</p><p>'+(o.reference_submitted?"UTR submitted. Verify bank credit before taking action.":"No UTR submitted. Check bank history before releasing stock.")+'</p><button class="btn btn-soft" data-order="'+escapeHtml(o.order_id)+'" onclick="mvReviewReservation(this.dataset.order)">Review order</button></div>').join("")||"No unpaid reservations older than 24 hours.";}
-function mvReviewReservation(id){if(!sellerUnlocked)return;const search=document.getElementById("order-search");search.value=id;renderSellerOrders();document.getElementById("seller-orders").scrollIntoView({block:"center",behavior:"smooth"});}
+function mvReviewReservation(id){if(!sellerUnlocked)return;const search=document.getElementById("order-search");search.value=id;mvSellerOrderGroup="active";renderSellerOrders();document.getElementById("seller-orders").scrollIntoView({block:"center",behavior:"smooth"});}
     async function mvVerifyReview(b){if(!sellerUnlocked)return;const {error}=await sb.from("store_reviews").update({purchase_verified:b.dataset.verified==="true"}).eq("id",b.dataset.id);if(error)return showToast("Could not update verification");await moderateReviews();await loadReviews()}
 async function moderateReviews(){if(!sellerUnlocked)return;const {data,error}=await sb.from("store_reviews").select("*").order("created_at",{ascending:false});if(!sellerUnlocked)return;if(error)return showToast("Reviews could not load");document.getElementById("seller-reviews").innerHTML=data.map(r=>'<article class="mv-editor"><strong>'+escapeHtml(r.display_name)+' · '+Number(r.rating)+'/5 · '+(r.approved?"Published":"Hidden / awaiting approval")+'</strong><p>'+escapeHtml(r.review)+'</p><p>'+escapeHtml(r.purchase_source||'website')+' · '+escapeHtml(r.purchased_item||r.product_id||'')+'</p><button class="btn btn-soft" data-id="'+r.id+'" data-verified="'+(!r.purchase_verified)+'" onclick="mvVerifyReview(this)">'+(r.purchase_verified?'Remove verification':'Mark purchase verified')+'</button>'+mvReviewImages(r)+'<label>Public seller reply<textarea maxlength="1000" data-reply>'+escapeHtml(r.seller_reply)+'</textarea></label><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-soft" data-id="'+r.id+'" data-approved="'+(!r.approved)+'" onclick="setReviewApproval(this.dataset.id,this.dataset.approved===\'true\')">'+(r.approved?"Hide":"Approve")+'</button><button class="btn btn-soft" data-id="'+r.id+'" onclick="mvSaveReply(this)">Save reply</button><button class="btn btn-danger" data-id="'+r.id+'" onclick="mvDeleteReview(this.dataset.id)">Delete permanently</button></div></article>').join("")||"No reviews yet";}
 async function mvSaveReply(btn){if(!sellerUnlocked)return;const reply=btn.closest("article").querySelector("[data-reply]").value.trim();const {error}=await sb.from("store_reviews").update({seller_reply:reply}).eq("id",btn.dataset.id);if(error)return showToast("Reply not saved: "+error.message);await moderateReviews();await loadReviews();showToast("Reply saved")}
@@ -2214,7 +2247,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       sellerUnlocked=true; mvFinishSellerLogin(); await syncFromPostgres(); await loadBusiness();
     }
     async function lockSeller() {
-      sellerUnlocked=false; document.getElementById("mv-review-photo-editor").replaceChildren(); mvDraft=null; document.getElementById("mv-reel-editor").replaceChildren(); orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list","bestsellers","seller-reviews","stale-orders"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
+      sellerUnlocked=false; mvSellerOrderGroup="active"; mvSellerProductId=""; document.getElementById("order-search").value=""; document.getElementById("seller-product-select").value=""; document.getElementById("seller-inventory").replaceChildren(); document.getElementById("mv-add-product").open=false; document.getElementById("mv-review-photo-editor").replaceChildren(); mvDraft=null; document.getElementById("mv-reel-editor").replaceChildren(); orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list","bestsellers","seller-reviews","stale-orders"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
     }
 
     let tapCount = 0;
@@ -2275,22 +2308,46 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       document.getElementById("expense-list").innerHTML=a.data.map(o=>"<p>"+escapeHtml(o.expense_date)+" · "+escapeHtml(o.category)+" · "+escapeHtml(o.description)+", ₹"+Number(o.amount).toFixed(2)+"</p>").join("");
       document.getElementById("custom-list").innerHTML=b.data.map(o=>'<div><p>'+escapeHtml(o.customer_name)+' · '+escapeHtml(o.details)+' · Quote: '+(o.quote===null?"Not set":"₹"+Number(o.quote).toFixed(2))+'</p><select data-id="'+escapeHtml(o.id)+'" onchange="changeCustomStatus(this.dataset.id,this.value)">'+["Enquiry","Quoted","Accepted","Making","Completed","Cancelled"].map(v=>'<option '+(v===o.status?"selected":"")+'>'+v+'</option>').join("")+'</select></div>').join("");
     }
-    function renderSeller() { mvRenderReelEditor();
-      applyPortrait();
-      const inv = document.getElementById("seller-inventory");
-      if (inv) {
-        inv.innerHTML = products.map(p => {
-          const fallback = FALLBACK_IMG[p.category] || FALLBACK_IMG.clay;
-          const imgs = getProductImages(p);
-          const thumb = imgs[0] || fallback;
-          const variantsStr = Array.isArray(p.variants) ? p.variants.join(", ") : "";
-          return `
-            <div class="seller-row">
-              <img class="seller-thumb" src="${escapeHtml(thumb)}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null;this.src='${fallback}';" />
-              <div>
-                <strong>${escapeHtml(p.name)}</strong>${mvCraftEditor(p)}<div><label>Production days (0 = ready to ship)</label><input type="number" min="0" max="120" value="${Number(p.production_days??21)}" data-id="${escapeHtml(p.id)}" onchange="updateProductionDays(this.dataset.id,this.value)"></div>
-                <div style="font-size:0.8rem;color:var(--muted);">${escapeHtml(p.category.toUpperCase())} · ₹${p.price}</div>
-                <input type="text" value="${escapeHtml(imgs.join(", "))}" data-pid="${escapeHtml(p.id)}" onchange="updateProductImages(this.dataset.pid, this.value)" style="margin-top:4px;width:100%;font-size:0.78rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="photo1.jpg, photo2.jpg" />
+    let mvSellerProductId="";
+    function mvSellerProductList(items){return [...items].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"}))}
+    function mvRenderSellerInventory(){
+      const select=document.getElementById("seller-product-select"),inv=document.getElementById("seller-inventory"),count=document.getElementById("seller-product-count");
+      if(!select||!inv)return;
+      const sorted=mvSellerProductList(products);
+      const selected=sorted.find(p=>String(p.id)===mvSellerProductId);
+      if(!selected)mvSellerProductId="";
+      select.innerHTML='<option value="">'+(sorted.length?"Select a product…":"No products yet")+'</option>'+sorted.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+" · "+escapeHtml(p.category||"")+'</option>').join("");
+      select.value=mvSellerProductId;select.disabled=!sorted.length;
+      if(count)count.textContent="("+sorted.length+")";
+      if(!selected){inv.innerHTML='<div class="mv-product-empty">'+(sorted.length?"Choose a product from the dropdown to manage it.":"Add your first item below.")+'</div>';return}
+      const existing=inv.querySelector(".mv-product-editor");
+      const expanded=existing?.dataset.productId===mvSellerProductId?[...existing.querySelectorAll("details[open]")].map(e=>e.dataset.section):[];
+      inv.innerHTML=mvSellerProductEditor(selected);
+      inv.querySelectorAll("details[data-section]").forEach(d=>{d.open=expanded.includes(d.dataset.section)});
+
+    }
+    function mvSelectSellerProduct(id){
+      if(!sellerUnlocked)return;
+      const current=products.find(p=>String(p.id)===mvSellerProductId);
+      const fields=[...document.querySelectorAll("#seller-inventory [data-field]")];
+      if(id!==mvSellerProductId&&current&&fields.some(e=>e.value.trim()!==String(current[e.dataset.field]||"").trim())&&!confirm("Discard unsaved craftsmanship story edits?")){
+        document.getElementById("seller-product-select").value=mvSellerProductId;return;
+      }
+      mvSellerProductId=String(id||"");mvRenderSellerInventory();
+    }
+    function mvSellerProductEditor(p){
+      const fallback=FALLBACK_IMG[p.category]||FALLBACK_IMG.clay,imgs=getProductImages(p),thumb=imgs[0]||fallback;
+      const variantsStr=Array.isArray(p.variants)?p.variants.join(", "):"";
+      return `
+        <article class="mv-product-editor" data-product-id="${escapeHtml(p.id)}">
+          <div class="mv-product-editor-head"><img class="seller-thumb" src="${escapeHtml(thumb)}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null;this.src='${fallback}';" loading="lazy"><div><strong>${escapeHtml(p.name)}</strong><div style="font-size:.8rem;color:var(--muted)">${escapeHtml(String(p.category||"").toUpperCase())}</div></div></div>
+          <div class="mv-product-editor-fields">
+            <div><label>Price (₹)</label><input aria-label="Price (₹)" type="number" min="1" value="${Number(p.price)}" data-pid="${escapeHtml(p.id)}" onchange="updateProductPrice(this.dataset.pid,this.value)"></div>
+            <div><label>Stock</label><input aria-label="Stock" type="number" min="0" value="${Number(p.stock)}" data-pid="${escapeHtml(p.id)}" onchange="updateProductStock(this.dataset.pid,this.value)"></div>
+            <div><label>Production days (0 = ready to ship)</label><input aria-label="Production days" type="number" min="0" max="120" value="${Number(p.production_days??21)}" data-id="${escapeHtml(p.id)}" onchange="updateProductionDays(this.dataset.id,this.value)"></div>
+          </div>
+          <details data-section="photos"><summary>Photos &amp; variants</summary>
+                            <input type="text" value="${escapeHtml(imgs.join(", "))}" data-pid="${escapeHtml(p.id)}" onchange="updateProductImages(this.dataset.pid, this.value)" style="margin-top:4px;width:100%;font-size:0.78rem;padding:4px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="photo1.jpg, photo2.jpg" />
                 <div style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;" aria-label="Product gallery">
                   ${imgs.map((url, i) => `
                     <div style="width:78px;text-align:center;">
@@ -2305,20 +2362,16 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
                   </label>
                   <input type="text" value="${escapeHtml(variantsStr)}" data-pid="${escapeHtml(p.id)}" onchange="updateProductVariants(this.dataset.pid, this.value)" style="flex:1;min-width:140px;font-size:0.76rem;padding:3px 8px;border:1px solid var(--line);border-radius:8px;" placeholder="Colors: e.g. Pink, Red" />
                 </div>
-              </div>
-              <div>
-                <label style="font-size:0.72rem;color:var(--muted);display:block;">Price (₹)</label>
-                <input type="number" min="1" value="${p.price}" data-pid="${escapeHtml(p.id)}" onchange="updateProductPrice(this.dataset.pid, this.value)" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;" />
-              </div>
-              <div>
-                <label style="font-size:0.72rem;color:var(--muted);display:block;">Stock</label>
-                <input type="number" min="0" value="${p.stock}" data-pid="${escapeHtml(p.id)}" onchange="updateProductStock(this.dataset.pid, this.value)" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;" />
-              </div>
-              <button class="btn btn-danger" data-pid="${escapeHtml(p.id)}" onclick="deleteProduct(this.dataset.pid)">Delete</button>
-            </div>
-          `;
-        }).join("");
-      }
+
+          </details>
+          <details data-section="story"><summary>Product story &amp; craftsmanship</summary>${mvCraftEditor(p)}</details>
+          <button class="btn btn-danger mv-product-delete" type="button" data-pid="${escapeHtml(p.id)}" onclick="deleteProduct(this.dataset.pid)">Delete Product</button>
+        </article>
+      `;
+    }
+    function renderSeller() { mvRenderReelEditor();
+      applyPortrait();
+      mvRenderSellerInventory();
 
       const statsEl = document.getElementById("seller-stats");
       if (statsEl) {
@@ -2351,16 +2404,39 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       const msg=["Hi "+o.name+"! Here is your Mandiiverse order update.","Order: "+o.id,"Status: "+o.status,"Items: "+o.items,"Total: ₹"+o.total,o.tracking?"Tracking: "+o.tracking:"","Thank you for supporting Mandiiverse!"].filter(Boolean).join("\n");
       window.open("https://wa.me/"+o.phone.slice(1)+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
     }
+    let mvSellerOrderGroup="active";
+    function mvOrderGroup(status){
+      const val=String(status||"").trim().toLowerCase();
+      if(val==="cancelled"||val==="canceled")return "cancelled";
+      if(val==="delivered"||val==="completed")return "completed";
+      return "active";
+    }
+    function mvOrderDate(o){const t=Date.parse(o.created_at||o.time||"");return Number.isFinite(t)?t:0}
+    function mvFilteredOrders(items,group,query){
+      const q=String(query||"").trim().toLowerCase();
+      return items.filter(o=>mvOrderGroup(o.status)===group&&(!q||[o.id,o.name,o.contact,o.items,o.status,o.tracking].some(v=>String(v||"").toLowerCase().includes(q)))).sort((a,b)=>mvOrderDate(b)-mvOrderDate(a));
+    }
+    function mvSelectOrderGroup(group){
+      if(!sellerUnlocked||!["active","completed","cancelled"].includes(group))return;
+      mvSellerOrderGroup=group;renderSellerOrders();
+    }
     function renderSellerOrders() {
-      const ordEl = document.getElementById("seller-orders");
-      if (!ordEl) return;
-      const q = (document.getElementById("order-search")?.value || "").trim().toLowerCase();
-      const filtered = orders.filter(o => {
-        if (!q) return true;
-        return [o.id, o.name, o.contact, o.items, o.status, o.tracking].some(v => String(v || "").toLowerCase().includes(q));
-      });
-      if (!filtered.length) {
-        ordEl.innerHTML = orders.length ? "No orders match your search." : "No orders recorded in this browser yet.";
+      const ordEl=document.getElementById("seller-orders");
+      if(!ordEl)return;
+      const counts={active:0,completed:0,cancelled:0};
+      orders.forEach(o=>counts[mvOrderGroup(o.status)]++);
+      for(const group of Object.keys(counts)){
+        const badge=document.getElementById("mv-order-count-"+group);
+        if(badge)badge.textContent=counts[group];
+      }
+      document.querySelectorAll(".mv-order-groups [data-order-group]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.orderGroup===mvSellerOrderGroup)));
+      const pendingPanel=document.getElementById("mv-stale-panel");
+      if(pendingPanel)pendingPanel.hidden=mvSellerOrderGroup!=="active";
+      const q=(document.getElementById("order-search")?.value||"").trim();
+      const filtered=mvFilteredOrders(orders,mvSellerOrderGroup,q);
+      if(!filtered.length){
+        const labels={active:"active",completed:"completed",cancelled:"cancelled"};
+        ordEl.innerHTML='<div class="mv-order-empty">'+(q?"No "+labels[mvSellerOrderGroup]+" orders match your search.":"No "+labels[mvSellerOrderGroup]+" orders yet.")+'</div>';
       } else {
         ordEl.innerHTML = filtered.map(o => {
           const highlightedItems = escapeHtml(o.items || "").replace(/\[Color:\s*([^\]]+)\]/g, '<span class="stock-badge stock-ok" style="margin-left:4px;">Color: $1</span>');
@@ -2542,6 +2618,9 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
     }
 
     async function deleteProduct(id) {
+      if(!sellerUnlocked)return;
+      const product=products.find(p=>String(p.id)===String(id));
+      if(!product||!confirm("Delete "+product.name+" from your shop?"))return;
       if (sb) {
         try {
           const { error } = await sb.from("products").delete().eq("id", id);
