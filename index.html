@@ -1154,8 +1154,8 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
           <div class="field"><label for="delivery-pin">Delivery PIN *</label><input id="delivery-pin" inputmode="numeric" maxlength="6" oninput="renderBag()" placeholder="6-digit PIN"></div><div id="pincode-eta" style="font-size:0.78rem;color:var(--muted);font-weight:600;margin-top:2px;"></div>
         </div>
         <div class="field">
-          <label for="cust-note">Customization Note (optional)</label>
-          <input id="cust-note" type="text" placeholder="e.g. gold clasp, pink bow shade, gift note" />
+          <label for="cust-note">Customisation details (optional)</label>
+          <textarea id="cust-note" rows="3" placeholder="Mention the item and any preferred colours, size, clasp or other details."></textarea>
         </div>
 
         <p>Prepaid UPI only. Create your order before paying.</p>
@@ -1649,7 +1649,6 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
     async function setReviewApproval(id,approved){if(!sellerUnlocked)return;const {error}=await sb.from("store_reviews").update({approved}).eq("id",id);if(error)return showToast("Review update failed");await moderateReviews();await loadReviews();}
     let wishlist=safeLoad("mv_wishlist",[]),wishlistOnly=false;
     function toggleWish(id){wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];try{localStorage.setItem("mv_wishlist",JSON.stringify(wishlist));}catch(e){}renderProducts();}
-    function personalise(id){const p=products.find(x=>x.id===id);if(!p)return;switchView("custom");document.getElementById("custom-details").value="Personalise "+p.name+": ";document.getElementById("custom-category").value=p.category==="clay"?"Clay art":"Crochet";}
     function shippingFee(pin,subtotal){return subtotal>=1499||appliedCoupon==="FREESHIP"?0:pin.startsWith("560")?60:/^5[6-9]/.test(pin)?80:100;}
     function renderProducts() { mvRenderGallery();
       document.getElementById("wishlist-toggle").textContent=wishlistOnly?"Show all products":"Show wishlist ("+wishlist.length+")";
@@ -1723,7 +1722,6 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
               </div>
               <p style="font-size:.8rem">${Number(p.production_days??21)===0?"Ready to ship · after payment verification":"Made to order · "+Number(p.production_days??21)+" calendar days after payment verification"}</p>
               <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="toggleWish(this.dataset.id)">${wishlist.includes(p.id)?"♥ Saved":"♡ Wishlist"}</button>
-              <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="personalise(this.dataset.id)">Personalise / request quote</button>
               
               ${actionHtml}
             </div>
