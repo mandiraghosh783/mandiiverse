@@ -846,6 +846,13 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
     .mv-signature{font-family:"Caveat","Segoe Print","Bradley Hand",cursive;font-style:normal;font-weight:400;font-size:2rem;line-height:1.2}
     .mv-shop-heading h2{font-size:clamp(1.65rem,3vw,2.1rem)}
   </style>
+
+<style id="mv-product-rating-style">
+    .mv-product-rating{display:inline-flex;align-items:center;align-self:flex-start;min-height:34px;padding:3px 0;margin:0;background:transparent;border:0;border-radius:5px;cursor:pointer}
+    .mv-product-rating:focus-visible{outline:2px solid var(--rose-dark);outline-offset:3px}
+    .mv-rating-stars{display:inline-block;position:relative;color:#d5b7c6;font-size:1.3rem;line-height:1.15;letter-spacing:.10em;white-space:nowrap}
+    .mv-rating-fill{position:absolute;left:0;top:0;bottom:0;overflow:hidden;color:#bd812b;white-space:nowrap;pointer-events:none}
+</style>
 </head>
 <body>
 
@@ -1617,7 +1624,12 @@ async function mvAddReviewPhoto(e){e.preventDefault();if(!sellerUnlocked)return;
 async function mvRemoveReviewPhoto(i){if(!sellerUnlocked||!confirm("Remove this screenshot from the gallery and storage?"))return;const x=mvReviewPhotos[i];if(!x)return;try{await mvSaveReviewPhotos(mvReviewPhotos.filter((_,j)=>j!==i));const {error}=await sb.storage.from("review-screenshots").remove([x.path]);showToast(error?"Removed from gallery; storage deletion failed.":"Screenshot removed")}catch(e){showToast("Removal failed: "+e.message)}}
 
     async function loadReviews(){if(!sb)return;const {data,error}=await sb.rpc("public_store_love_notes");if(!error){publicReviews=data||[];renderProducts();mvRenderLoveNotes();}}
-    function reviewSummary(id){const rows=publicReviews.filter(x=>x.product_id===id);return rows.length?((rows.reduce((n,x)=>n+x.rating,0)/rows.length).toFixed(1)+" / 5 · "+rows.length+" reviews"):"No published reviews yet";}
+    function productRatingStars(id){
+      const ratings=publicReviews.filter(r=>r.product_id===id).map(r=>Number(r.rating)).filter(n=>Number.isFinite(n)&&n>=1&&n<=5);
+      const average=ratings.length?ratings.reduce((total,n)=>total+n,0)/ratings.length:0;
+      const label=ratings.length?average.toFixed(1)+" out of 5 stars, "+ratings.length+" published "+(ratings.length===1?"review":"reviews")+". View Love Notes.":"No published ratings yet. View Love Notes.";
+      return '<button type="button" class="mv-product-rating" onclick="switchView(\'reviews\')" aria-label="'+escapeHtml(label)+'" title="'+escapeHtml(label)+'"><span class="mv-rating-stars" aria-hidden="true">★★★★★<span class="mv-rating-fill" style="width:'+(average*20).toFixed(1)+'%">★★★★★</span></span></button>';
+    }
     let mvPreferredReview="";
 function openReview(id){switchView("reviews");const f=document.getElementById("mv-open-review");f.classList.remove("hidden");const p=products.find(x=>x.id===id);if(p)f.elements.item.value=p.name;f.scrollIntoView({block:"center"});f.elements.display.focus({preventScroll:true})}
 async function mvSubmitOpenReview(e){e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;try{const {error}=await protectedStoreRequest("review",{p_source:f.elements.source.value,p_item:f.elements.item.value,p_name:f.elements.display.value,p_rating:Number(f.elements.rating.value),p_review:f.elements.review.value,p_photos:await mvCompressReviewPhotos(f.elements.photos.files)});if(error)throw error;f.reset();f.classList.add("hidden");showToast("Thank you! Your love note is awaiting moderation ♡")}catch(err){showToast("Review could not be saved. Please try again.")}finally{b.disabled=false}}
@@ -1695,6 +1707,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
             </div>
             <div class="card-body">
               <h3 class="card-title">${escapeHtml(p.name)}</h3>
+              ${productRatingStars(p.id)}
               <p class="card-desc">${escapeHtml(p.desc||"A little handmade treasure, crafted with care.")}</p>${mvCraftHtml(p)}
               ${(p.variants && p.variants.length > 0) ? `
               <div class="variant-row">
@@ -1710,8 +1723,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
               <p style="font-size:.8rem">${Number(p.production_days??21)===0?"Ready to ship · after payment verification":"Made to order · "+Number(p.production_days??21)+" calendar days after payment verification"}</p>
               <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="toggleWish(this.dataset.id)">${wishlist.includes(p.id)?"♥ Saved":"♡ Wishlist"}</button>
               <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="personalise(this.dataset.id)">Personalise / request quote</button>
-              <details><summary>${reviewSummary(p.id)}</summary>${publicReviews.filter(r=>r.product_id===p.id).map(r=>'<p>'+escapeHtml(r.display_name)+' · '+r.rating+'/5<br>'+escapeHtml(r.review)+'</p>').join("")}</details>
-              <button class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="openReview(this.dataset.id)">Write a review</button>
+              
               ${actionHtml}
             </div>
           </article>
