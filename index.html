@@ -1708,6 +1708,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
             <div class="card-body">
               <h3 class="card-title">${escapeHtml(p.name)}</h3>
               ${productRatingStars(p.id)}
+              <button type="button" class="btn btn-soft" data-id="${escapeHtml(p.id)}" onclick="openReview(this.dataset.id)">Write a review</button>
               <p class="card-desc">${escapeHtml(p.desc||"A little handmade treasure, crafted with care.")}</p>${mvCraftHtml(p)}
               ${(p.variants && p.variants.length > 0) ? `
               <div class="variant-row">
