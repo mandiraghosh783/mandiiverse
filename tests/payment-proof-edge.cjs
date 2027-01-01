@@ -36,5 +36,7 @@ const call=body=>handler(new Request("https://example.invalid",{method:"POST",bo
  const oldEdge=fs.readFileSync(path.join(__dirname,"../supabase/functions/store-verify/index.ts"),"utf8");
  assert.ok(html.includes('operation==="payment_proof"?"store-payment-proof":"store-verify"'));
  assert.ok(oldEdge.includes("submit_open_store_review"));
+ assert.ok(html.includes('p_item:f.elements.namedItem("item").value'));
+ assert.ok(!html.includes("Reviews appear after moderation."));
  console.log("PASS: isolated payment-proof endpoint, payload limits, CAPTCHA action/hostname, error handling, existing reviews retained.");
 })().catch(e=>{console.error(e);process.exitCode=1});
