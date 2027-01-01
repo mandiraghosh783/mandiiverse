@@ -14,8 +14,8 @@ Deno.serve(async req=>{
  const result=await verification.json();
  if(!result.success||result.hostname!=="mandiraghosh783.github.io"||result.action!==operation)return reply({error:"CAPTCHA verification failed"},403);
  const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false}});
- const {data,error}=await db.rpc(allowed[operation],args);
- if(error){console.error("Store RPC failed",operation,error.code,error.message);return reply({error:"Request could not be completed"},400);}
+ const {data,error}=await db.rpc(operation==='review' && Object.hasOwn(args,'p_source') ? 'submit_open_store_review' : allowed[operation],args);
+ if(error){console.error("Store RPC failed",operation,error.code);return reply({error:"Request could not be completed"},400);}
  return reply({data});
  }catch{return reply({error:"Request failed"},400);}
 });
