@@ -927,6 +927,18 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
 .card[data-product-id]{scroll-margin-top:150px}
 </style>
 <style>
+#view-seller .mv-analytics-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+#view-seller .mv-analytics-controls select{width:auto;min-width:130px}
+#view-seller .mv-analytics-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:16px}
+#view-seller .mv-analytics-metric{background:#fff6fa;border:1px solid #ead1df;border-radius:14px;padding:14px;min-width:0}
+#view-seller .mv-analytics-metric strong{display:block;font-size:1.65rem;color:#814c72;line-height:1.3}
+#view-seller .mv-analytics-metric span{font-size:.85rem;color:var(--muted)}
+#view-seller .mv-analytics-row{display:grid;grid-template-columns:minmax(82px,1fr) minmax(60px,2fr) 45px;align-items:center;gap:10px;margin:9px 0;font-size:.83rem}
+#view-seller .mv-analytics-bar{height:11px;background:#f6e5ef;border-radius:6px;overflow:hidden}
+#view-seller .mv-analytics-bar span{display:block;height:100%;border-radius:6px;background:#bd7ea7}
+#view-seller .mv-analytics-row strong{text-align:right}
+#view-seller .mv-analytics-chart{max-height:340px;overflow:auto;padding-right:6px}
+#view-seller .mv-analytics-note{font-size:.83rem;color:var(--muted);line-height:1.5}
 #view-seller .mv-order-groups{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 #view-seller .mv-order-groups button{display:flex;align-items:center;gap:7px;padding:10px 13px;border:1px solid #e8c7dc;border-radius:12px;background:#fffafd;color:#75405f;cursor:pointer;font:inherit;font-size:.83rem;font-weight:600}
 #view-seller .mv-order-groups button[aria-pressed="true"]{background:#edcde2;border-color:#d6a7c5;color:#703758}
@@ -985,7 +997,7 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
       </div>
       <div class="mv-shop-heading"><h2>Find your little cutie ♡</h2><button class="btn btn-soft" id="wishlist-toggle" onclick="wishlistOnly=!wishlistOnly;renderProducts()">Show wishlist</button></div><div class="grid" id="product-grid"><div class="mv-stitching" role="status"><img src="mandiiverse-logo.webp" alt=""><span>Stitching things together… ♡</span></div></div><section class="mv-section" id="mv-diaries"><h2>Little Studio Diaries ♡</h2><p>Watch the magic happen, one stitch and brushstroke at a time.</p><div id="mv-reels" class="mv-scroll"></div><a class="btn btn-primary" href="https://www.instagram.com/mandiiverse/" target="_blank" rel="noopener noreferrer">Join my little universe @mandiiverse</a></section><section class="panel mv-section"><h2>A little note from the maker</h2><p>Every tiny detail is made by hand, with patience and love. Thank you for supporting my little dream.</p><p class="mv-signature" style="color:var(--rose)">Love, Mandii ♡</p></section>
 
-      <div class="panel" style="margin-top:20px"><h2>Store policies</h2><details><summary>Shipping and production</summary><p>Made to order in Bangalore. Allow the production time shown on the product (normally 21 calendar days) after verified payment, plus estimated transit of 1–8 days. Shipping ₹60 Bangalore, ₹80 rest of Karnataka, ₹100 rest of India; free from ₹1,499 after discounts. Delivery estimates are not guarantees.</p></details><details><summary>Cancellation and refunds</summary><p>Contact us promptly to request cancellation. Personalised orders may not be cancellable once work begins; we will explain available remedies before confirming. For defective, damaged, incorrect or undelivered goods, contact us for assessment and appropriate replacement or refund. Your statutory rights are not limited. Approved refunds are manually returned to the original payment source where possible.</p></details><details><summary>Privacy</summary><p>We use your name, email, phone, address, order details and payment screenshot to fulfil orders, verify payments and provide support. Payment screenshots are privately accessible to the seller; please crop out unrelated transactions, balances and sensitive information. Necessary data may be processed by our hosting, database, email and delivery providers. WhatsApp updates are optional. Wishlists are stored on your device. Approved reviews publish your chosen display name and review, not your checkout email. Contact ghoshmandira783@gmail.com for privacy requests or corrections.</p></details><details><summary>Contact and complaints</summary><p>Email ghoshmandira783@gmail.com or contact @mandiiverse on Instagram. Please include your order ID; never share your UPI PIN.</p></details></div>
+      <div class="panel" style="margin-top:20px"><h2>Store policies</h2><details><summary>Shipping and production</summary><p>Made to order in Bangalore. Allow the production time shown on the product (normally 21 calendar days) after verified payment, plus estimated transit of 1–8 days. Shipping ₹60 Bangalore, ₹80 rest of Karnataka, ₹100 rest of India; free from ₹1,499 after discounts. Delivery estimates are not guarantees.</p></details><details><summary>Cancellation and refunds</summary><p>Contact us promptly to request cancellation. Personalised orders may not be cancellable once work begins; we will explain available remedies before confirming. For defective, damaged, incorrect or undelivered goods, contact us for assessment and appropriate replacement or refund. Your statutory rights are not limited. Approved refunds are manually returned to the original payment source where possible.</p></details><details><summary>Privacy</summary><p>We use your name, email, phone, address, order details and payment screenshot to fulfil orders, verify payments and provide support. Payment screenshots are privately accessible to the seller; please crop out unrelated transactions, balances and sensitive information. Necessary data may be processed by our hosting, database, email and delivery providers. WhatsApp updates are optional. Wishlists are stored on your device. We also use a random browser token that changes each day to count visits, visible products, checkout openings and order creation. The analytics do not store your name, email, address, payment information or IP address. <label style="display:block;margin:10px 0"><input type="checkbox" id="mv-analytics-optout" onchange="mvAnalyticsPreference(this.checked)" style="width:auto"> Turn off optional visitor analytics on this browser</label> Approved reviews publish your chosen display name and review, not your checkout email. Contact ghoshmandira783@gmail.com for privacy requests or corrections.</p></details><details><summary>Contact and complaints</summary><p>Email ghoshmandira783@gmail.com or contact @mandiiverse on Instagram. Please include your order ID; never share your UPI PIN.</p></details></div>
       <div class="policy-strip">
         <div class="policy-card">
           <strong>Dispatch &amp; Shipping</strong>
@@ -1112,10 +1124,15 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
         </div>
       </div>
 
-      <div class="mv-studio-layout"><nav class="mv-studio-nav" role="tablist" aria-label="Seller Studio sections"><button type="button" id="studio-tab-overview" role="tab" aria-controls="studio-overview" aria-selected="true" tabindex="0" onclick="mvStudioTab('overview')">Overview</button><button type="button" id="studio-tab-products" role="tab" aria-controls="studio-products" aria-selected="false" tabindex="-1" onclick="mvStudioTab('products')">Products</button><button type="button" id="studio-tab-orders" role="tab" aria-controls="studio-orders" aria-selected="false" tabindex="-1" onclick="mvStudioTab('orders')">Orders</button><button type="button" id="studio-tab-custom" role="tab" aria-controls="studio-custom" aria-selected="false" tabindex="-1" onclick="mvStudioTab('custom')">Custom Orders</button><button type="button" id="studio-tab-finances" role="tab" aria-controls="studio-finances" aria-selected="false" tabindex="-1" onclick="mvStudioTab('finances')">Finances</button><button type="button" id="studio-tab-reviews" role="tab" aria-controls="studio-reviews" aria-selected="false" tabindex="-1" onclick="mvStudioTab('reviews')">Reviews</button><button type="button" id="studio-tab-content" role="tab" aria-controls="studio-content" aria-selected="false" tabindex="-1" onclick="mvStudioTab('content')">Content</button><button type="button" id="studio-tab-settings" role="tab" aria-controls="studio-settings" aria-selected="false" tabindex="-1" onclick="mvStudioTab('settings')">Settings</button></nav><div class="mv-studio-main"><div id="studio-overview" role="tabpanel" aria-labelledby="studio-tab-overview" class="mv-studio-tab"><div class="mv-studio-intro"><h2>Overview</h2><p>Your business at a glance</p></div><div class="panel"><h3>Sales &amp; stock</h3><div class="stats-grid" id="seller-stats"></div>
+      <div class="mv-studio-layout"><nav class="mv-studio-nav" role="tablist" aria-label="Seller Studio sections"><button type="button" id="studio-tab-overview" role="tab" aria-controls="studio-overview" aria-selected="true" tabindex="0" onclick="mvStudioTab('overview')">Overview</button><button type="button" id="studio-tab-analytics" role="tab" aria-controls="studio-analytics" aria-selected="false" tabindex="-1" onclick="mvStudioTab('analytics')">Analytics</button><button type="button" id="studio-tab-products" role="tab" aria-controls="studio-products" aria-selected="false" tabindex="-1" onclick="mvStudioTab('products')">Products</button><button type="button" id="studio-tab-orders" role="tab" aria-controls="studio-orders" aria-selected="false" tabindex="-1" onclick="mvStudioTab('orders')">Orders</button><button type="button" id="studio-tab-custom" role="tab" aria-controls="studio-custom" aria-selected="false" tabindex="-1" onclick="mvStudioTab('custom')">Custom Orders</button><button type="button" id="studio-tab-finances" role="tab" aria-controls="studio-finances" aria-selected="false" tabindex="-1" onclick="mvStudioTab('finances')">Finances</button><button type="button" id="studio-tab-reviews" role="tab" aria-controls="studio-reviews" aria-selected="false" tabindex="-1" onclick="mvStudioTab('reviews')">Reviews</button><button type="button" id="studio-tab-content" role="tab" aria-controls="studio-content" aria-selected="false" tabindex="-1" onclick="mvStudioTab('content')">Content</button><button type="button" id="studio-tab-settings" role="tab" aria-controls="studio-settings" aria-selected="false" tabindex="-1" onclick="mvStudioTab('settings')">Settings</button></nav><div class="mv-studio-main"><div id="studio-overview" role="tabpanel" aria-labelledby="studio-tab-overview" class="mv-studio-tab"><div class="mv-studio-intro"><h2>Overview</h2><p>Your business at a glance</p></div><div class="panel"><h3>Sales &amp; stock</h3><div class="stats-grid" id="seller-stats"></div>
         <div id="seller-low-stock"></div><h3>Most loved products (units sold)</h3><div id="bestsellers"></div>
         <button class="btn btn-soft" onclick="loadBusiness()">Refresh business dashboard</button>
-        <div id="business-summary"></div><div id="monthly-bars"></div></div></div><div id="studio-products" role="tabpanel" aria-labelledby="studio-tab-products" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Products</h2><p>Add items and manage your inventory</p></div><!-- Inventory List -->
+        <div id="business-summary"></div><div id="monthly-bars"></div></div></div><div id="studio-analytics" role="tabpanel" aria-labelledby="studio-tab-analytics" class="mv-studio-tab hidden">
+<div class="mv-studio-intro"><h2>Visitor analytics</h2><p>See how your little shop is growing.</p></div>
+<div class="panel">
+<div class="mv-analytics-controls"><label for="mv-analytics-period">Date range</label><select id="mv-analytics-period" onchange="mvLoadAnalytics()"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select><button type="button" class="btn btn-soft" onclick="mvLoadAnalytics()">Refresh</button></div>
+<div id="mv-analytics-report" aria-live="polite">Choose Analytics to load your report.</div>
+</div></div><div id="studio-products" role="tabpanel" aria-labelledby="studio-tab-products" class="mv-studio-tab hidden"><div class="mv-studio-intro"><h2>Products</h2><p>Add items and manage your inventory</p></div><!-- Inventory List -->
       <div class="panel">
         <h3 style="margin-top:0;">Inventory &amp; Stock</h3>
         <label class="mv-picker-label" for="seller-product-select">Choose a product to edit <span id="seller-product-count" style="font-weight:400;color:var(--muted)"></span></label>
@@ -1174,6 +1191,7 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
         <div class="mv-order-groups" role="group" aria-label="Filter orders by status">
           <button type="button" data-order-group="active" aria-pressed="true" aria-controls="seller-orders" onclick="mvSelectOrderGroup('active')">Active <span id="mv-order-count-active" class="mv-order-count">0</span></button>
           <button type="button" data-order-group="completed" aria-pressed="false" aria-controls="seller-orders" onclick="mvSelectOrderGroup('completed')">Completed <span id="mv-order-count-completed" class="mv-order-count">0</span></button>
+          <button type="button" data-order-group="legacy" aria-pressed="false" aria-controls="seller-orders" onclick="mvSelectOrderGroup('legacy')">Legacy archive <span id="mv-order-count-legacy" class="mv-order-count">0</span></button>
           <button type="button" data-order-group="cancelled" aria-pressed="false" aria-controls="seller-orders" onclick="mvSelectOrderGroup('cancelled')">Cancelled <span id="mv-order-count-cancelled" class="mv-order-count">0</span></button>
         </div>
         <div id="seller-orders" style="color:var(--muted);font-size:0.92rem;"></div>
@@ -1860,8 +1878,8 @@ document.getElementById("review-product").addEventListener("change",mvReviewPrev
     async function mvCompressReviewPhotos(files){if(files.length>3)throw Error("Choose at most three photos");const out=[];for(const file of files){if(file.size>5*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Choose JPG, PNG or WebP up to 5 MB each");const img=await createImageBitmap(file);try{const c=document.createElement("canvas"),scale=Math.min(1,800/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);let data=c.toDataURL("image/jpeg",0.75);if(data.length>400000)data=c.toDataURL("image/jpeg",0.45);if(data.length>400000)throw Error("Photo too detailed; choose a smaller image");out.push(data)}finally{img.close()}}return out}
 function mvReviewImages(r){return (Array.isArray(r.photos)?r.photos:[]).filter(x=>typeof x==="string"&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(x)).map(x=>'<img loading="lazy" style="width:100%;max-width:180px;border-radius:12px;object-fit:contain" src="'+escapeHtml(x)+'" alt="Customer review photo">').join("")}
 async function submitReview(e){e.preventDefault();const f=e.currentTarget,btn=f.querySelector("button");btn.disabled=true;try{const {error}=await protectedStoreRequest("review",{p_order:document.getElementById("track-id").value.trim(),p_email:document.getElementById("track-email").value.trim(),p_product:f.elements.product.value,p_name:f.elements.display.value,p_rating:Number(f.elements.rating.value),p_review:f.elements.review.value,p_photos:await mvCompressReviewPhotos(f.elements.photos.files)});if(error)throw error;f.reset();document.getElementById("mv-review-panel").classList.add("hidden");showToast("You’ve made my day! ♡");}catch(err){showToast("Review not saved. Check delivered order, email and product; only one review per purchase.");}finally{btn.disabled=false;}}
-    async function loadStaleOrders(){if(!sellerUnlocked)return;const {data,error}=await sb.rpc("list_stale_store_orders");if(!sellerUnlocked)return;if(error)return showToast("Reservation review could not load");document.getElementById("stale-orders").innerHTML=(data||[]).map(o=>'<div class="mv-order-card"><strong>'+escapeHtml(o.order_id)+'</strong><p>₹'+Number(o.total)+' · '+escapeHtml(new Date(o.created_at).toLocaleString())+'</p><p>'+(o.reference_submitted?"Payment proof submitted. Verify bank credit before taking action.":"No payment proof submitted. Check bank history before releasing stock.")+'</p><button class="btn btn-soft" data-order="'+escapeHtml(o.order_id)+'" onclick="mvReviewReservation(this.dataset.order)">Review order</button></div>').join("")||"No unpaid reservations older than 24 hours.";}
-function mvReviewReservation(id){if(!sellerUnlocked)return;const search=document.getElementById("order-search");search.value=id;mvSellerOrderGroup="active";renderSellerOrders();document.getElementById("seller-orders").scrollIntoView({block:"center",behavior:"smooth"});}
+    async function loadStaleOrders(){if(!sellerUnlocked)return;const {data,error}=await sb.rpc("list_stale_store_orders");if(!sellerUnlocked)return;if(error)return showToast("Reservation review could not load");document.getElementById("stale-orders").innerHTML=(data||[]).filter(o=>o.reference_submitted||!orders.some(x=>x.id===o.order_id&&mvLegacyArchived(x))).map(o=>'<div class="mv-order-card"><strong>'+escapeHtml(o.order_id)+'</strong><p>₹'+Number(o.total)+' · '+escapeHtml(new Date(o.created_at).toLocaleString())+'</p><p>'+(o.reference_submitted?"Payment proof submitted. Verify bank credit before taking action.":"No payment proof submitted. Check bank history before releasing stock.")+'</p><button class="btn btn-soft" data-order="'+escapeHtml(o.order_id)+'" onclick="mvReviewReservation(this.dataset.order)">Review order</button></div>').join("")||"No unpaid reservations older than 24 hours.";}
+function mvReviewReservation(id){if(!sellerUnlocked)return;const search=document.getElementById("order-search");search.value=id;mvSellerOrderGroup=mvOrderGroup(orders.find(o=>o.id===id)||{status:"Pending Payment"});renderSellerOrders();document.getElementById("seller-orders").scrollIntoView({block:"center",behavior:"smooth"});}
     async function mvVerifyReview(b){if(!sellerUnlocked)return;const {error}=await sb.from("store_reviews").update({purchase_verified:b.dataset.verified==="true"}).eq("id",b.dataset.id);if(error)return showToast("Could not update verification");await moderateReviews();await loadReviews()}
 async function moderateReviews(){if(!sellerUnlocked)return;const {data,error}=await sb.from("store_reviews").select("*").order("created_at",{ascending:false});if(!sellerUnlocked)return;if(error)return showToast("Reviews could not load");document.getElementById("seller-reviews").innerHTML=data.map(r=>'<article class="mv-editor"><strong>'+escapeHtml(r.display_name)+' · '+Number(r.rating)+'/5 · '+(r.approved?"Published":"Hidden / awaiting approval")+'</strong><p>'+escapeHtml(r.review)+'</p><p>'+escapeHtml(r.purchase_source||'website')+' · '+escapeHtml(r.purchased_item||r.product_id||'')+'</p><button class="btn btn-soft" data-id="'+r.id+'" data-verified="'+(!r.purchase_verified)+'" onclick="mvVerifyReview(this)">'+(r.purchase_verified?'Remove verification':'Mark purchase verified')+'</button>'+mvReviewImages(r)+'<label>Public seller reply<textarea maxlength="1000" data-reply>'+escapeHtml(r.seller_reply)+'</textarea></label><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-soft" data-id="'+r.id+'" data-approved="'+(!r.approved)+'" onclick="setReviewApproval(this.dataset.id,this.dataset.approved===\'true\')">'+(r.approved?"Hide":"Approve")+'</button><button class="btn btn-soft" data-id="'+r.id+'" onclick="mvSaveReply(this)">Save reply</button><button class="btn btn-danger" data-id="'+r.id+'" onclick="mvDeleteReview(this.dataset.id)">Delete permanently</button></div></article>').join("")||"No reviews yet";}
 async function mvSaveReply(btn){if(!sellerUnlocked)return;const reply=btn.closest("article").querySelector("[data-reply]").value.trim();const {error}=await sb.from("store_reviews").update({seller_reply:reply}).eq("id",btn.dataset.id);if(error)return showToast("Reply not saved: "+error.message);await moderateReviews();await loadReviews();showToast("Reply saved")}
@@ -1871,6 +1889,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
     function toggleWish(id){wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];try{localStorage.setItem("mv_wishlist",JSON.stringify(wishlist));}catch(e){}renderProducts();}
     function shippingFee(pin,subtotal){return subtotal>=1499||appliedCoupon==="FREESHIP"?0:pin.startsWith("560")?60:/^5[6-9]/.test(pin)?80:100;}
     function renderProducts() { mvRenderGallery();
+      mvDisconnectAnalyticsObserver();
       document.getElementById("wishlist-toggle").textContent=wishlistOnly?"Show all products":"Show wishlist ("+wishlist.length+")";
       const grid = document.getElementById("product-grid");
       const q = (document.getElementById("search-input").value || "").trim().toLowerCase();
@@ -1949,6 +1968,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
           </article>
         `;
       }).join("");
+      mvObserveProducts();
     }
 
     function updateBagCount() {
@@ -2003,6 +2023,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
     }
 
     function openBag() {
+      if(bag.length)mvAnalyticsRecord("checkout_opened");
       renderBag();
       document.getElementById("bag-overlay").classList.remove("hidden");
     }
@@ -2267,6 +2288,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
     let submittingOrder = false;
     async function placeOrder() {
       if(submittingOrder || !sb || !bag.length) return showToast("Checkout unavailable or bag empty.");
+      mvAnalyticsRecord("checkout_opened");
       const name = document.getElementById("cust-name").value.trim();
       const email = document.getElementById("cust-email").value.trim();
       const rawPhone = document.getElementById("cust-phone").value.replace(/[\s()-]/g,"");
@@ -2323,6 +2345,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
         if(error) throw error;
       } catch(err) { showToast("Order not confirmed. Do not pay. "+(err.checkoutDiagnostic?err.message:"Verification or checkout failed.")); console.error(err); submittingOrder=false; return; }
       finally { /* release after successful checkout clears the bag */ }
+      mvAnalyticsRecord("order_created");
       await syncFromPostgres();
 
       lastOrderSummaryText =
@@ -2385,7 +2408,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       sellerUnlocked=true; mvFinishSellerLogin(); await syncFromPostgres(); await loadBusiness();
     }
     async function lockSeller() {
-      mvCloseSellerProof(); sellerUnlocked=false; mvSellerOrderGroup="active"; mvSellerProductId=""; document.getElementById("order-search").value=""; document.getElementById("seller-product-select").value=""; document.getElementById("seller-inventory").replaceChildren(); document.getElementById("mv-add-product").open=false; document.getElementById("mv-review-photo-editor").replaceChildren(); mvDraft=null; document.getElementById("mv-reel-editor").replaceChildren(); orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list","bestsellers","seller-reviews","stale-orders"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
+      mvCloseSellerProof(); mvAnalyticsReportRequest++; document.getElementById("mv-analytics-report").textContent=""; sellerUnlocked=false; mvSellerOrderGroup="active"; mvSellerProductId=""; document.getElementById("order-search").value=""; document.getElementById("seller-product-select").value=""; document.getElementById("seller-inventory").replaceChildren(); document.getElementById("mv-add-product").open=false; document.getElementById("mv-review-photo-editor").replaceChildren(); mvDraft=null; document.getElementById("mv-reel-editor").replaceChildren(); orders=[]; document.getElementById("seller-orders").replaceChildren(); ["business-summary","expense-list","custom-list","monthly-bars","notification-list","bestsellers","seller-reviews","stale-orders"].forEach(id=>document.getElementById(id).textContent=""); if(sb) await sb.auth.signOut(); switchView("shop");
     }
 
     let tapCount = 0;
@@ -2543,8 +2566,13 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       window.open("https://wa.me/"+o.phone.slice(1)+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
     }
     let mvSellerOrderGroup="active";
-    function mvOrderGroup(status){
-      const val=String(status||"").trim().toLowerCase();
+    function mvLegacyArchived(o){
+      return o.inventory_items===null && !o.paid_at && !o.payment_proof_at && !String(o.payment_reference||"").trim()
+        && (o.status==="Cancelled" || (o.status==="Pending Payment" && Date.now()-Date.parse(o.created_at)>=86400000));
+    }
+    function mvOrderGroup(o){
+      if(mvLegacyArchived(o))return "legacy";
+      const val=String(o.status||"").trim().toLowerCase();
       if(val==="cancelled"||val==="canceled")return "cancelled";
       if(val==="delivered"||val==="completed")return "completed";
       return "active";
@@ -2552,17 +2580,17 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
     function mvOrderDate(o){const t=Date.parse(o.created_at||o.time||"");return Number.isFinite(t)?t:0}
     function mvFilteredOrders(items,group,query){
       const q=String(query||"").trim().toLowerCase();
-      return items.filter(o=>mvOrderGroup(o.status)===group&&(!q||[o.id,o.name,o.contact,o.items,o.status,o.tracking].some(v=>String(v||"").toLowerCase().includes(q)))).sort((a,b)=>mvOrderDate(b)-mvOrderDate(a));
+      return items.filter(o=>mvOrderGroup(o)===group&&(!q||[o.id,o.name,o.contact,o.items,o.status,o.tracking].some(v=>String(v||"").toLowerCase().includes(q)))).sort((a,b)=>mvOrderDate(b)-mvOrderDate(a));
     }
     function mvSelectOrderGroup(group){
-      if(!sellerUnlocked||!["active","completed","cancelled"].includes(group))return;
+      if(!sellerUnlocked||!["active","completed","cancelled","legacy"].includes(group))return;
       mvSellerOrderGroup=group;renderSellerOrders();
     }
     function renderSellerOrders() {
       const ordEl=document.getElementById("seller-orders");
       if(!ordEl)return;
-      const counts={active:0,completed:0,cancelled:0};
-      orders.forEach(o=>counts[mvOrderGroup(o.status)]++);
+      const counts={active:0,completed:0,cancelled:0,legacy:0};
+      orders.forEach(o=>counts[mvOrderGroup(o)]++);
       for(const group of Object.keys(counts)){
         const badge=document.getElementById("mv-order-count-"+group);
         if(badge)badge.textContent=counts[group];
@@ -2573,10 +2601,11 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       const q=(document.getElementById("order-search")?.value||"").trim();
       const filtered=mvFilteredOrders(orders,mvSellerOrderGroup,q);
       if(!filtered.length){
-        const labels={active:"active",completed:"completed",cancelled:"cancelled"};
+        const labels={active:"active",completed:"completed",cancelled:"cancelled",legacy:"archived legacy"};
         ordEl.innerHTML='<div class="mv-order-empty">'+(q?"No "+labels[mvSellerOrderGroup]+" orders match your search.":"No "+labels[mvSellerOrderGroup]+" orders yet.")+'</div>';
       } else {
-        ordEl.innerHTML = filtered.map(o => {
+        ordEl.innerHTML = (mvSellerOrderGroup==="legacy" ? '<p class="mv-analytics-note">Older unpaid orders without inventory reservations are kept here for reference, not deleted. No stock is changed. If payment proof arrives, the order returns to the active list.</p>' : '') + filtered.map(o => {
+          if(mvLegacyArchived(o))return `<div class="mv-order-card"><strong>${escapeHtml(o.id)}</strong> · ₹${Number(o.total)} · ${escapeHtml(o.time)}<p>${escapeHtml(o.items||"")}</p><small>Buyer: ${escapeHtml(o.name)} · ${escapeHtml(o.status)} · No payment evidence recorded</small></div>`;
           const highlightedItems = escapeHtml(o.items || "").replace(/\[Color:\s*([^\]]+)\]/g, '<span class="stock-badge stock-ok" style="margin-left:4px;">Color: $1</span>');
           const currStatus = o.status || "Pending Payment";
           const statuses = ["Pending Payment", "Paid", "Making", "Packed", "Shipped","Delivered","Cancelled"];
@@ -2853,16 +2882,138 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       showToast(sb ? "Added & synced to Postgres!" : "New item added locally!");
     }
 
+    // Anonymous daily visitor analytics; failures never interrupt shopping.
+    let mvAnalyticsToken=null, mvAnalyticsDay=null, mvAnalyticsObserver=null, mvAnalyticsTimers=new Map();
+    let mvAnalyticsSent=new Set(),mvAnalyticsPending=new Set(),mvAnalyticsReportRequest=0;
+    let mvAnalyticsLocalOptout=false;
+    function mvAnalyticsOptedOut(){
+      try{if(localStorage.getItem("mv_analytics_optout")==="1")return true;}catch(_){}
+      return mvAnalyticsLocalOptout||navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"||window.doNotTrack==="1";
+    }
+    function mvAnalyticsPreference(disabled){
+      mvAnalyticsLocalOptout=disabled;
+      try{if(disabled){localStorage.setItem("mv_analytics_optout","1");localStorage.removeItem("mv_analytics_daily");}
+        else localStorage.removeItem("mv_analytics_optout");}catch(_){}
+      if(disabled){mvAnalyticsToken=null;mvAnalyticsDay=null;mvAnalyticsSent.clear();mvDisconnectAnalyticsObserver();}
+      else{mvAnalyticsRecord("visit");mvObserveProducts();}
+    }
+    function mvAnalyticsEnabled(){
+      return !!sb && !sellerUnlocked && !mvAnalyticsOptedOut() &&
+        location.hostname==="mandiraghosh783.github.io" && location.pathname.startsWith("/mandiiverse/") &&
+        document.visibilityState==="visible" && typeof crypto?.randomUUID==="function";
+    }
+    function mvAnalyticsIdentity(){
+      const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+      const value=k=>date.find(x=>x.type===k)?.value;
+      const day=[value("year"),value("month"),value("day")].join("-");
+      if(mvAnalyticsDay===day&&mvAnalyticsToken)return mvAnalyticsToken;
+      let cached;try{cached=JSON.parse(localStorage.getItem("mv_analytics_daily")||"null");}catch(_){}
+      mvAnalyticsToken=cached?.day===day&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cached.id)?cached.id:crypto.randomUUID();
+      mvAnalyticsDay=day;mvAnalyticsSent.clear();mvAnalyticsPending.clear();
+      try{localStorage.setItem("mv_analytics_daily",JSON.stringify({day,id:mvAnalyticsToken}));}catch(_){}
+      return mvAnalyticsToken;
+    }
+    async function mvAnalyticsRecord(event,productId=null){
+      try{
+        if(!mvAnalyticsEnabled())return;
+        const token=mvAnalyticsIdentity(),key=mvAnalyticsDay+":"+event+":"+(productId||"");
+        if(mvAnalyticsSent.has(key)||mvAnalyticsPending.has(key))return;
+        mvAnalyticsPending.add(key);
+        try{const {error}=await sb.rpc("record_store_analytics",{p_visitor:token,p_event:event,p_product_id:productId});
+          if(!error)mvAnalyticsSent.add(key);
+        }finally{mvAnalyticsPending.delete(key);}
+      }catch(_){/* Analytics is optional. */}
+    }
+    function mvDisconnectAnalyticsObserver(){
+      mvAnalyticsObserver?.disconnect();
+      mvAnalyticsObserver=null;
+      mvAnalyticsTimers.forEach(t=>clearTimeout(t));mvAnalyticsTimers.clear();
+    }
+    function mvObserveProducts(){
+      mvDisconnectAnalyticsObserver();
+      if(!mvAnalyticsEnabled()||!("IntersectionObserver" in window))return;
+      mvAnalyticsObserver=new IntersectionObserver(entries=>{
+        for(const entry of entries){
+          const target=entry.target;
+          if(mvAnalyticsTimers.has(target)){clearTimeout(mvAnalyticsTimers.get(target));mvAnalyticsTimers.delete(target);}
+          if(entry.isIntersecting&&entry.intersectionRatio>=.5){
+            const timer=setTimeout(()=>{
+              mvAnalyticsTimers.delete(target);
+              if(target.isConnected&&!document.getElementById("view-shop").classList.contains("hidden")&&document.getElementById("bag-overlay").classList.contains("hidden")){
+                const id=target.closest("[data-product-id]")?.dataset.productId;
+                if(id)mvAnalyticsRecord("product",id);
+              }
+            },800);mvAnalyticsTimers.set(target,timer);
+          }
+        }
+      },{threshold:[0,.5,1]});
+      document.querySelectorAll("#product-grid [data-product-id] .card-media").forEach(el=>mvAnalyticsObserver.observe(el));
+    }
+    function mvStartAnalytics(){
+      const opt=document.getElementById("mv-analytics-optout");if(opt)opt.checked=mvAnalyticsOptedOut();
+      // Give an immediate seller-login a chance to avoid being counted.
+      setTimeout(()=>{mvAnalyticsRecord("visit");mvObserveProducts();},1500);
+      document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){mvAnalyticsRecord("visit");mvObserveProducts();}else mvDisconnectAnalyticsObserver();});
+      document.getElementById("product-grid").addEventListener("click",e=>{
+        const card=e.target.closest("[data-product-id]");
+        if(card)mvAnalyticsRecord("product",card.dataset.productId);
+      });
+      setInterval(()=>{if(mvAnalyticsEnabled()){
+        const prev=mvAnalyticsDay;mvAnalyticsRecord("visit");
+        if(prev!==mvAnalyticsDay)mvObserveProducts();
+      }},60000);
+    }
+    function mvAnalyticsReportHtml(data){
+      const n=v=>Number.isFinite(Number(v))?Number(v):0;
+      const integer=v=>n(v).toLocaleString("en-IN");
+      const percent=v=>v==null?"—":n(v).toFixed(1)+"%";
+      const metrics=[
+        ["Daily unique browser visits",integer(data.visits)],
+        ["Checkout openings",integer(data.checkout_visits)],
+        ["Unfinished checkout visits",integer(data.unfinished_checkout_visits)],
+        ["Orders created",integer(data.orders)],
+        ["Confirmed paid orders",integer(data.paid)],
+        ["Unpaid orders over 24h",integer(data.unpaid_abandoned)],
+        ["Order-to-payment conversion",percent(data.checkout_conversion)],
+        ["Paid orders per 100 visits",data.visitor_conversion==null?"—":n(data.visitor_conversion).toFixed(1)]
+      ];
+      const metricsHtml='<div class="mv-analytics-metrics">'+metrics.map(([label,value])=>'<div class="mv-analytics-metric"><strong>'+escapeHtml(value)+'</strong><span>'+escapeHtml(label)+'</span></div>').join("")+'</div>';
+      if(!data.started_at)return metricsHtml+'<p>Analytics will begin when the first visitor opens the updated storefront. There is no historical visitor data yet.</p>';
+      const rows=(items,key,label)=>{
+        const max=Math.max(1,...items.map(x=>n(x[key])));
+        return items.map(x=>'<div class="mv-analytics-row"><span>'+escapeHtml(label(x))+'</span><div class="mv-analytics-bar" aria-hidden="true"><span style="width:'+Math.max(0,Math.min(100,n(x[key])/max*100))+'%"></span></div><strong>'+integer(x[key])+'</strong></div>').join("");
+      };
+      const daily=Array.isArray(data.daily)?data.daily:[];
+      const top=Array.isArray(data.top_products)?data.top_products:[];
+      const date=v=>new Date(v+"T12:00:00+05:30").toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata"});
+      return '<p class="mv-analytics-note">'+escapeHtml(date(data.from))+' – '+escapeHtml(date(data.to))+' · India Standard Time · Tracking began '+escapeHtml(new Date(data.started_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>'+metricsHtml+
+        '<h3>Daily visitors</h3><div class="mv-analytics-chart">'+(daily.length?rows(daily,"visits",x=>date(x.day)):"No visits recorded.")+'</div>'+
+        '<h3>Most-viewed products</h3><div class="mv-analytics-chart">'+(top.length?rows(top,"views",x=>x.name):"No product views recorded yet.")+'</div>'+
+        '<h3>Daily checkout activity</h3><div class="mv-analytics-chart">'+(daily.length?daily.slice().reverse().map(x=>'<p><strong>'+escapeHtml(date(x.day))+'</strong> · '+integer(x.checkout_visits)+' opened · '+integer(x.orders)+' orders · '+integer(x.paid)+' paid · '+integer(x.unfinished)+' unfinished · '+integer(x.unpaid)+' unpaid over 24h</p>').join(""):"No checkout activity yet.")+'</div>'+
+        '<p class="mv-analytics-note">Visits and product views count each browser once per day (not individual people). A view is counted when a product photo is at least half visible for 0.8 seconds or a product is clicked. Unfinished checkout visits are prior-day browsers that opened a nonempty bag or clicked checkout but did not create an order that day. Unpaid orders are separate, at least 24 hours old, with no payment proof or reference. Order-to-payment conversion uses orders created in the selected range, including later confirmed payments. Paid orders per 100 visits is an estimate, not a linked customer conversion rate. Opt-outs, blocked analytics and bots affect estimates.</p>';
+    }
+    async function mvLoadAnalytics(){
+      if(!sellerUnlocked||!sb)return;
+      const target=document.getElementById("mv-analytics-report"),request=++mvAnalyticsReportRequest;
+      target.textContent="Loading analytics…";
+      try{const {data,error}=await sb.rpc("store_analytics_summary",{p_days:Number(document.getElementById("mv-analytics-period").value)});
+        if(!sellerUnlocked||request!==mvAnalyticsReportRequest)return;
+        if(error||!data)throw error||new Error("No data");
+        target.innerHTML=mvAnalyticsReportHtml(data);
+      }catch(_){if(sellerUnlocked&&request===mvAnalyticsReportRequest)target.textContent="Analytics could not load. Please refresh and try again.";}
+    }
+
     // Init
     applyPortrait();
     renderProducts();
     updateBagCount();
     syncFromPostgres();
+    mvStartAnalytics();
   </script>
 <script>window.addEventListener("load",()=>loadReviews());
 window.addEventListener("load",mvOpenSharedProduct);
 window.addEventListener("load",()=>{if(location.hash==="#review"){openReview();}else if(location.hash==="#track"){switchView("track");document.getElementById("track-id").focus();}});
-</script><aside id="mv-happy-note" aria-label="A little happiness" style="position:fixed;bottom:18px;left:16px;z-index:40;max-width:calc(100vw - 32px)"><div id="mv-happy-card" hidden style="width:min(280px,calc(100vw - 40px));background:#fff8fc;color:#75405f;border:1px solid #edc7dd;border-radius:22px;padding:18px;box-shadow:0 8px 30px #8c426522;margin-bottom:10px"><button type="button" aria-label="Close happiness note" onclick="mvCloseHappyNote()" style="float:right;border:0;background:transparent;color:#75405f;font-size:20px;cursor:pointer">×</button><strong>💌 A little note for you</strong><p id="mv-happy-message" aria-live="polite" style="line-height:1.6;margin:14px 0"></p><button type="button" onclick="mvHappyNote()" style="border:0;border-radius:20px;background:#f6d9e9;color:#75405f;padding:9px 14px;cursor:pointer">Another little hug ♡</button></div><button id="mv-happy-button" type="button" aria-expanded="false" aria-controls="mv-happy-card" onclick="mvHappyNote()" style="border:1px solid #e9bcd5;border-radius:30px;background:#fff0f8;color:#75405f;padding:12px 16px;font:inherit;font-weight:600;box-shadow:0 4px 16px #8c426522;cursor:pointer">💌 A little happiness</button></aside><script>let mvLastHappy=-1;function mvCloseHappyNote(){document.getElementById("mv-happy-card").hidden=true;document.getElementById("mv-happy-button").setAttribute("aria-expanded","false")}function mvHappyNote(){const notes=["You don't have to bloom every day to be growing. 🌷","Little steps are still steps. Be proud of yours!","You deserve the same kindness you give others. ♡","May something unexpectedly lovely happen to you today.","Rest is a beautiful part of growing, too.","Your pace is your own, and that's perfectly okay.","The world has room for your little dreams. ✨","You are allowed to celebrate the smallest victories.","A tiny moment of joy is worth making time for.","Sending you a little pocketful of sunshine. ☀️","You don't need a perfect day to find a beautiful moment.","May today be gentle with you. ♡"];let i=Math.floor(Math.random()*notes.length);if(i===mvLastHappy)i=(i+1)%notes.length;mvLastHappy=i;document.getElementById("mv-happy-card").hidden=false;document.getElementById("mv-happy-button").setAttribute("aria-expanded","true");document.getElementById("mv-happy-message").textContent=notes[i]}</script><script>function mvStudioTab(id){const tabs=[...document.querySelectorAll(".mv-studio-nav [role=tab]")];if(!tabs.some(t=>t.id==="studio-tab-"+id))return;tabs.forEach(t=>{const on=t.id==="studio-tab-"+id;t.setAttribute("aria-selected",String(on));t.tabIndex=on?0:-1;document.getElementById(t.getAttribute("aria-controls")).classList.toggle("hidden",!on)});if(!sellerUnlocked)return;if(id==="overview"||id==="finances"||id==="custom")loadBusiness();if(id==="reviews")moderateReviews();if(id==="orders")loadStaleOrders();if(id==="settings")loadNotifications()}document.querySelector(".mv-studio-nav").addEventListener("keydown",e=>{const t=[...e.currentTarget.querySelectorAll("[role=tab]")],i=t.indexOf(document.activeElement);if(i<0)return;let n=e.key==="ArrowRight"||e.key==="ArrowDown"?(i+1)%t.length:e.key==="ArrowLeft"||e.key==="ArrowUp"?(i+t.length-1)%t.length:e.key==="Home"?0:e.key==="End"?t.length-1:-1;if(n<0)return;e.preventDefault();t[n].click();t[n].focus()});</script><script>function mvBrowseAll(){switchView("shop");wishlistOnly=false;document.getElementById("search-input").value="";setCategory("all");requestAnimationFrame(()=>{const target=document.getElementById("mv-shop-start"),header=document.querySelector("header");if(!target)return;const top=target.getBoundingClientRect().top+window.scrollY-(header?header.getBoundingClientRect().height:0)-12;window.scrollTo({top:Math.max(0,top),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})})}</script><script>
+</script><aside id="mv-happy-note" aria-label="A little happiness" style="position:fixed;bottom:18px;left:16px;z-index:40;max-width:calc(100vw - 32px)"><div id="mv-happy-card" hidden style="width:min(280px,calc(100vw - 40px));background:#fff8fc;color:#75405f;border:1px solid #edc7dd;border-radius:22px;padding:18px;box-shadow:0 8px 30px #8c426522;margin-bottom:10px"><button type="button" aria-label="Close happiness note" onclick="mvCloseHappyNote()" style="float:right;border:0;background:transparent;color:#75405f;font-size:20px;cursor:pointer">×</button><strong>💌 A little note for you</strong><p id="mv-happy-message" aria-live="polite" style="line-height:1.6;margin:14px 0"></p><button type="button" onclick="mvHappyNote()" style="border:0;border-radius:20px;background:#f6d9e9;color:#75405f;padding:9px 14px;cursor:pointer">Another little hug ♡</button></div><button id="mv-happy-button" type="button" aria-expanded="false" aria-controls="mv-happy-card" onclick="mvHappyNote()" style="border:1px solid #e9bcd5;border-radius:30px;background:#fff0f8;color:#75405f;padding:12px 16px;font:inherit;font-weight:600;box-shadow:0 4px 16px #8c426522;cursor:pointer">💌 A little happiness</button></aside><script>let mvLastHappy=-1;function mvCloseHappyNote(){document.getElementById("mv-happy-card").hidden=true;document.getElementById("mv-happy-button").setAttribute("aria-expanded","false")}function mvHappyNote(){const notes=["You don't have to bloom every day to be growing. 🌷","Little steps are still steps. Be proud of yours!","You deserve the same kindness you give others. ♡","May something unexpectedly lovely happen to you today.","Rest is a beautiful part of growing, too.","Your pace is your own, and that's perfectly okay.","The world has room for your little dreams. ✨","You are allowed to celebrate the smallest victories.","A tiny moment of joy is worth making time for.","Sending you a little pocketful of sunshine. ☀️","You don't need a perfect day to find a beautiful moment.","May today be gentle with you. ♡"];let i=Math.floor(Math.random()*notes.length);if(i===mvLastHappy)i=(i+1)%notes.length;mvLastHappy=i;document.getElementById("mv-happy-card").hidden=false;document.getElementById("mv-happy-button").setAttribute("aria-expanded","true");document.getElementById("mv-happy-message").textContent=notes[i]}</script><script>function mvStudioTab(id){const tabs=[...document.querySelectorAll(".mv-studio-nav [role=tab]")];if(!tabs.some(t=>t.id==="studio-tab-"+id))return;tabs.forEach(t=>{const on=t.id==="studio-tab-"+id;t.setAttribute("aria-selected",String(on));t.tabIndex=on?0:-1;document.getElementById(t.getAttribute("aria-controls")).classList.toggle("hidden",!on)});if(!sellerUnlocked)return;if(id==="overview"||id==="finances"||id==="custom")loadBusiness();if(id==="reviews")moderateReviews();if(id==="orders")loadStaleOrders();if(id==="settings")loadNotifications();if(id==="analytics")mvLoadAnalytics()}document.querySelector(".mv-studio-nav").addEventListener("keydown",e=>{const t=[...e.currentTarget.querySelectorAll("[role=tab]")],i=t.indexOf(document.activeElement);if(i<0)return;let n=e.key==="ArrowRight"||e.key==="ArrowDown"?(i+1)%t.length:e.key==="ArrowLeft"||e.key==="ArrowUp"?(i+t.length-1)%t.length:e.key==="Home"?0:e.key==="End"?t.length-1:-1;if(n<0)return;e.preventDefault();t[n].click();t[n].focus()});</script><script>function mvBrowseAll(){switchView("shop");wishlistOnly=false;document.getElementById("search-input").value="";setCategory("all");requestAnimationFrame(()=>{const target=document.getElementById("mv-shop-start"),header=document.querySelector("header");if(!target)return;const top=target.getBoundingClientRect().top+window.scrollY-(header?header.getBoundingClientRect().height:0)-12;window.scrollTo({top:Math.max(0,top),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})})}</script><script>
 (function(){
 const views=["shop","about","contact","custom","track","reviews","seller"], overlays=["bag","confirm","seller-login"];
 const originalSwitch=window.switchView;
@@ -2877,7 +3028,7 @@ function restore(st){restoring=true;try{hideOverlays();let view=views.includes(s
 window.switchView=function(view){if(!views.includes(view))return;if(view==="seller"&&!sellerUnlocked){window.openSellerLogin();return;}hideOverlays();originalSwitch(view);if(!restoring)record(view,null,!!history.state?.overlay);};
 function openOverlay(name){const prev=currentOverlay();hideOverlays();document.getElementById(name+"-overlay").classList.remove("hidden");if(!restoring)record(currentView(),name,!!prev);}
 function closeOverlay(name){document.getElementById(name+"-overlay").classList.add("hidden");if(!restoring&&history.state?.mvNavigation&&history.state.overlay===name)history.back();}
-window.openBag=function(){renderBag();openOverlay("bag");};
+window.openBag=function(){if(bag.length)mvAnalyticsRecord("checkout_opened");renderBag();openOverlay("bag");};
 window.closeBag=function(){closeOverlay("bag");};
 window.openSellerLogin=function(){document.getElementById("seller-pass").value="";openOverlay("seller-login");};
 window.closeSellerLogin=function(){closeOverlay("seller-login");};
