@@ -993,7 +993,7 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
         </div>
         <div class="policy-card">
           <strong>Prepaid Only (No COD)</strong>
-          Pay using UPI, upload your successful payment screenshot and wait for bank verification. No UTR entry needed.
+          Pay using UPI, upload your successful payment screenshot and wait for bank verification.
         </div>
         <div class="policy-card">
           <strong>Care Instructions</strong>
@@ -1292,14 +1292,14 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
         </div>
         <form id="payment-proof-form" class="mv-proof-form" onsubmit="submitPaymentProof(event)">
           <h3>Paid already? ♡</h3>
-          <p>Upload a screenshot of your successful UPI payment. No need to find your UTR.</p>
+          <p>Upload a screenshot of your successful UPI payment. You don’t need to enter a transaction number.</p>
           <div class="field">
             <label for="payment-screenshot">Payment screenshot</label>
             <input id="payment-screenshot" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="payment-proof-help" />
             <small id="payment-proof-help">JPG, PNG or WebP (up to 10 MB). Keep the payment amount, recipient, date/time and success status visible. Crop out unrelated account details and never share your UPI PIN.</small>
           </div>
           <button id="payment-proof-submit" class="btn btn-primary" type="submit">Submit payment screenshot ♡</button>
-          <small>Only Mandii can view this screenshot. Your order will be confirmed after the payment is checked.</small>
+          <small>Your screenshot is private and visible to Mandii in Seller Studio. Your order will be confirmed after the payment is checked.</small>
         </form>
         <p id="payment-result" class="mv-proof-result" role="status" aria-live="polite"></p>
       </div>
@@ -1443,7 +1443,8 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
           if(!window.turnstile){finish(reject,new Error("Verification unavailable"));return;}
           try{widget=window.turnstile.render(slot,{sitekey:"0x4AAAAAAHGLftp-uNOckMIW",action:operation,callback:t=>finish(resolve,t),"error-callback":()=>finish(reject,new Error("Verification failed")),"expired-callback":()=>finish(reject,new Error("Verification expired"))});}catch(e){finish(reject,e);}
         });
-        const {data,error}=await sb.functions.invoke("store-verify",{body:{token,operation,args}});
+        const endpoint=operation==="payment_proof"?"store-payment-proof":"store-verify";
+        const {data,error}=await sb.functions.invoke(endpoint,{body:{token,operation,args}});
         if(error){const status=error.context?.status;let body={};try{body=await error.context?.clone().json()||{};}catch(_e){}const known=["CAPTCHA verification failed","Verification unavailable","Request could not be completed","Invalid request","Request failed"];const reason=known.includes(body.error)?body.error:status===401?"Authentication rejected":status===403?"Verification rejected":status?"Server rejected request":"Network or function connection failed";const diagnostic=new Error(reason+(status?" (HTTP "+status+")":""));diagnostic.checkoutDiagnostic=true;return {data:null,error:diagnostic};}
         return {data:data?.data,error:data?.error?new Error("Request failed"):null};
       }finally{if(widget!==undefined)window.turnstile?.remove(widget);dialog.remove();}
