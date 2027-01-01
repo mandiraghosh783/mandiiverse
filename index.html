@@ -669,26 +669,24 @@
       margin-bottom: 12px;
     }
 
-    .upi-qr {
-      width: 180px;
-      height: 180px;
-      object-fit: contain;
-      margin: 10px auto;
-      display: block;
+    .mv-payment-qr {
+      display: flex;
+      justify-content: center;
+      width: max-content;
+      max-width: 100%;
+      box-sizing: border-box;
+      margin: 12px auto;
+      padding: 28px;
       border-radius: 12px;
-      background: var(--white);
+      background: #fff;
       border: 1px solid var(--line);
-      padding: 6px;
     }
 
-    .upi-pay-link {
-      display: inline-block;
-      padding: 10px 18px;
-      background: linear-gradient(135deg, #ec6fa0, var(--rose));
-      color: var(--white);
-      border-radius: 10px;
-      font-weight: 700;
-      margin-top: 4px;
+    .mv-payment-qr canvas, .mv-payment-qr img {
+      max-width: 100%;
+      height: auto;
+      object-fit: contain;
+      image-rendering: pixelated;
     }
 
     /* Seller Studio */
@@ -1289,7 +1287,7 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
           <textarea id="cust-gift-message" rows="3" maxlength="300" placeholder="Write your personalised gift message here…"></textarea>
           <small>Your gift wrapping request and message will be sent to Mandii with your order. All order notes together can be up to 1,000 characters.</small>
         </div>
-        <p>Prepaid UPI only. Create your order, pay, then upload a payment screenshot.</p>
+        <p>Prepaid UPI only. Create your order, scan the payment QR, then upload a successful payment screenshot.</p>
         <button class="btn btn-primary" style="width:100%;" onclick="placeOrder()">Create Order &amp; Pay</button>
       </div>
     </div>
@@ -1304,10 +1302,14 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
       <div id="mv-thank-card" class="mv-thank-card" hidden><div class="mv-thank-title">A little thank you!</div><p class="mv-thank-copy">Thank you for choosing a little piece of my world. I can’t wait to make something special for you.</p><p class="mv-signature">Love, Mandii ♡</p></div>
       <div class="upi-box">
         <div id="payment-pay-controls">
-        <h3 style="margin:0;color:var(--rose-dark)">Pay with UPI ♡</h3>
-        <p>Pay the exact order total to <strong>8828256857@ybl</strong>.</p>
-        <div id="dynamic-upi-qr" style="display:flex;justify-content:center;margin:12px"></div><p id="qr-note">Scan the amount-specific QR or use the UPI app link.</p><img id="fallback-upi-qr" src="upi-qr.png" alt="Static QR: enter exact amount manually" class="upi-qr hidden" />
-        <p><a id="order-pay-link" class="btn btn-primary">Open UPI App</a> <button class="btn btn-soft" onclick="copyUpi()">Copy UPI ID</button></p>
+        <h3 style="margin:0;color:var(--rose-dark)">Scan to pay ♡</h3>
+        <p>Exact amount: <strong id="qr-amount"></strong></p>
+        <p>Verify the recipient in your UPI app: <strong>8828256857@ybl</strong>.</p>
+        <div id="dynamic-upi-qr" class="mv-payment-qr hidden" role="img" aria-label="Order payment QR code"></div>
+        <p id="qr-note" role="status"></p>
+        <button type="button" id="save-payment-qr" class="btn btn-soft hidden" onclick="savePaymentQR()">Save QR code</button>
+        <p><small>If you are on the same phone, save the QR and select it from your UPI app's QR scanner gallery, if supported.</small></p>
+        <p><small>If an earlier payment was debited, is pending, or was declined for security reasons, check its status in your UPI app first. Do not pay again while a payment is pending or debited.</small></p>
         </div>
         <form id="payment-proof-form" class="mv-proof-form" onsubmit="submitPaymentProof(event)">
           <h3>Paid already? ♡</h3>
@@ -1386,13 +1388,37 @@ input[type=file]:focus-visible{outline:2px solid #b65c91;outline-offset:2px}
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="vendor/qrcode.min.js"></script>
   <script>
-    function refreshPaymentQR(){
-      const box=document.getElementById("dynamic-upi-qr"),fallback=document.getElementById("fallback-upi-qr"),note=document.getElementById("qr-note");
-      box.replaceChildren();fallback.classList.add("hidden");
-      try{new QRCode(box,{text:document.getElementById("order-pay-link").getAttribute("href"),width:180,height:180,correctLevel:QRCode.CorrectLevel.M});note.textContent="Scan to pay the exact amount. Check recipient and amount in your UPI app.";}
-      catch(e){fallback.classList.remove("hidden");note.textContent="Dynamic QR unavailable. Enter the exact amount manually or use the UPI app link.";}
+    function paymentQRUri(order){
+      const total=Number(order?.total),id=String(order?.id||"");
+      if(!id||!Number.isFinite(total)||total<=0)throw Error("Invalid order payment details");
+      return "upi://pay?pa="+encodeURIComponent(UPI_ID)+"&pn=Mandiiverse&am="+total.toFixed(2)+"&cu=INR&tn="+encodeURIComponent(id);
+    }
+    function refreshPaymentQR(order){
+      const box=document.getElementById("dynamic-upi-qr"),note=document.getElementById("qr-note"),save=document.getElementById("save-payment-qr"),amount=document.getElementById("qr-amount");
+      box.replaceChildren();box.classList.add("hidden");save.classList.add("hidden");amount.textContent="";
+      try{
+        const uri=paymentQRUri(order);
+        amount.textContent="₹"+Number(order.total).toFixed(2).replace(/\.00$/,"");
+        new QRCode(box,{text:uri,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});
+        box.removeAttribute("title");box.classList.remove("hidden");
+        if(box.querySelector("canvas"))save.classList.remove("hidden");
+        note.textContent="Open your UPI app's scanner to scan this QR. Check the recipient and exact amount before confirming.";
+      }catch(e){
+        note.textContent="The payment QR could not be loaded. Try reopening your existing order from Track Order or contact Mandii. Do not pay again if already debited.";
+      }
+    }
+    function savePaymentQR(){
+      const box=document.getElementById("dynamic-upi-qr"),controls=document.getElementById("payment-pay-controls"),source=box.querySelector("canvas");
+      if(!source||box.classList.contains("hidden")||controls.classList.contains("hidden"))return;
+      try{
+        const margin=28,png=document.createElement("canvas");
+        png.width=source.width+margin*2;png.height=source.height+margin*2;
+        const ctx=png.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,png.width,png.height);ctx.imageSmoothingEnabled=false;ctx.drawImage(source,margin,margin);
+        const link=document.createElement("a");link.href=png.toDataURL("image/png");link.download="Mandiiverse-payment-QR.png";
+        document.body.appendChild(link);try{link.click();}finally{link.remove();}
+      }catch(e){showToast("Could not save the QR. You can take a screenshot of the visible code instead.");}
     }
     const SELLER_UID = "3c446e2f-e429-4e1a-97da-9543b0142bd9";
     const UPI_ID = "8828256857@ybl";
@@ -2060,28 +2086,6 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       document.body.removeChild(helper);
     }
 
-    function copyUpi() {
-      copyTextSafe(UPI_ID, "UPI ID copied: " + UPI_ID);
-    }
-
-    function launchUpiApp(e, app) {
-      if (e) e.preventDefault();
-      const totalEl = document.getElementById("bag-total");
-      const total = totalEl ? (parseInt(totalEl.textContent.replace(/[^\d]/g, ""), 10) || 0) : 0;
-      const amtPart = total > 0 ? `&am=${total}` : "";
-      const base = `pa=${encodeURIComponent(UPI_ID)}&pn=Mandiiverse${amtPart}&cu=INR`;
-      let url = `upi://pay?${base}`;
-      if (app === "gpay") url = `tez://upi/pay?${base}`;
-      else if (app === "phonepe") url = `phonepe://pay?${base}`;
-      else if (app === "paytm") url = `paytmmp://pay?${base}`;
-
-      window.location.href = url;
-      setTimeout(() => {
-        showToast("If your app didn't open, scan the QR or tap Copy.");
-      }, 1200);
-      return false;
-    }
-
     function renderBag() {
       const wrap = document.getElementById("bag-items");
       const empty = document.getElementById("bag-empty");
@@ -2131,10 +2135,6 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       document.getElementById("bag-total").textContent="₹"+finalTotal+(valid?"":" + shipping");
       const productionDays=Math.max(0,...bag.map(i=>Number(products.find(p=>p.id===i.id)?.production_days??21)));const etaDays=pin.startsWith("560")?[1,3]:/^5[6-9]/.test(pin)?[2,5]:[4,8];const dateAfter=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"});};
       document.getElementById("pincode-eta").textContent=valid?"Shipping ₹"+shippingFee(pin,subtotal)+" · Production "+productionDays+" calendar days after payment verification; estimated transit "+(pin.startsWith("560")?"1–3":/^5[6-9]/.test(pin)?"2–5":"4–8")+" days. Estimated arrival if payment is verified today: "+dateAfter(productionDays+etaDays[0])+" – "+dateAfter(productionDays+etaDays[1])+".":"Enter PIN to calculate shipping.";
-      const upiLink = document.getElementById("upi-deep-link");
-      if (upiLink) {
-        upiLink.href = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=Mandiiverse&am=${finalTotal}&cu=INR`;
-      }
       updateBagCount();
     }
 
@@ -2156,8 +2156,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       document.getElementById("mv-thank-card").hidden=true;
       lastOrderSummaryText="Order: "+o.order_id+"\nAmount: ₹"+o.total;
       document.getElementById("confirm-summary-box").textContent=lastOrderSummaryText;
-      document.getElementById("order-pay-link").href="upi://pay?pa="+encodeURIComponent(UPI_ID)+"&pn=Mandiiverse&am="+o.total+"&cu=INR&tn="+encodeURIComponent(o.order_id);
-      refreshPaymentQR();
+      refreshPaymentQR(pendingPayment);
       mvResetPaymentProof(!!o.reference_submitted,!!o.rejected);
       document.getElementById("confirm-text").textContent="Complete your order payment, or upload proof if you have already paid.";
       mvOpenPayment();
@@ -2374,8 +2373,7 @@ async function mvDeleteReview(id){if(!sellerUnlocked||!confirm("Permanently dele
       renderProducts();
 
       pendingPayment={id:orderId,email,total:finalTotal}; document.getElementById("mv-thank-card").hidden=false; mvGift();
-      document.getElementById("order-pay-link").href="upi://pay?pa="+encodeURIComponent(UPI_ID)+"&pn=Mandiiverse&am="+finalTotal+"&cu=INR&tn="+encodeURIComponent(orderId);
-      refreshPaymentQR(); mvResetPaymentProof();
+      refreshPaymentQR(pendingPayment); mvResetPaymentProof();
       document.getElementById("confirm-text").textContent="Order reserved! Pay once, then upload your successful payment screenshot. Payment is not yet verified.";
       document.getElementById("confirm-summary-box").textContent = lastOrderSummaryText;
       mvOpenPayment();
